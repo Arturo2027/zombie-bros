@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Zombie Bros Mobile</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #0d0d14;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    #hud {
+      width: 100%;
+      height: 38px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: #1a1a28;
+      border-bottom: 2px solid #3a3a52;
+      font-size: 14px;
+      font-weight: bold;
+      z-index: 5;
+    }
+    .stat-ammo { color: #80ed99; }
+    .stat-lives { color: #ff4d6d; }
+    .stat-level { color: #4cc9f0; }
+
+    #game-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #000;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Controles Táctiles Flotantes */
+    #touch-controls {
+      position: absolute;
+      bottom: 15px;
+      left: 0;
+      width: 100%;
+      padding: 0 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .control-group {
+      display: flex;
+      gap: 15px;
+      pointer-events: auto;
+    }
+    .touch-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      color: #ffffff;
+      font-size: 24px;
+      font-weight: bold;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(4px);
+      transition: transform 0.05s, background 0.1s;
+    }
+    .touch-btn:active, .touch-btn.active {
+      background: rgba(255, 255, 255, 0.4);
+      transform: scale(0.92);
+    }
+    #btn-shoot {
+      background: rgba(230, 57, 70, 0.35);
+      border-color: rgba(255, 117, 143, 0.7);
+      font-size: 16px;
+    }
+    #btn-shoot:active, #btn-shoot.active {
+      background: rgba(230, 57, 70, 0.7);
+    }
+    #btn-jump {
+      background: rgba(6, 214, 160, 0.3);
+      border-color: rgba(6, 214, 160, 0.7);
+      font-size: 16px;
+    }
+    #btn-jump:active, #btn-jump.active {
+      background: rgba(6, 214, 160, 0.65);
+    }
+
+    /* Botón de acción central para reiniciar / siguiente nivel */
+    #action-overlay-btn {
+      position: absolute;
+      top: 62%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 14px 28px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #0d0d14;
+      background: #06d6a0;
+      border: none;
+      border-radius: 30px;
+      box-shadow: 0 4px 15px rgba(6, 214, 160, 0.5);
+      display: none;
+      z-index: 20;
+    }
+
+    /* Aviso de girar pantalla en vertical */
+    #rotate-warning {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0d0d14;
+      z-index: 100;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+    }
+    #rotate-warning span {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+    @media screen and (orientation: portrait) and (max-width: 768px) {
+      #rotate-warning {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="rotate-warning">
+    <span>📱🔄</span>
+    <h2>Gira tu teléfono en horizontal</h2>
+    <p style="color: #a0a0b8; margin-top: 8px;">Para jugar cómodamente con los controles táctiles.</p>
+  </div>
+
+  <div id="hud">
+    <div class="stat-level">NV: <span id="level">1</span>/3</div>
+    <div>PTS: <span id="score">0</span></div>
+    <div class="stat-lives">VIDAS: <span id="lives">3</span></div>
+    <div class="stat-ammo">BALAS: <span id="ammo">10</span></div>
+    <div>ITEMS: <span id="coins">0</span></div>
+  </div>
+
+  <div id="game-container">
+    <canvas id="gameCanvas" width="800" height="420"></canvas>
+
+    <button id="action-overlay-btn">CONTINUAR</button>
+
+    <div id="touch-controls">
+      <div class="control-group">
+        <div class="touch-btn" id="btn-left">◀</div>
+        <div class="touch-btn" id="btn-right">▶</div>
+      </div>
+      <div class="control-group">
+        <div class="touch-btn" id="btn-shoot">FUEGO</div>
+        <div class="touch-btn" id="btn-jump">SALTAR</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const levelEl = document.getElementById('level');
+    const scoreEl = document.getElementById('score');
+    const livesEl = document.getElementById('lives');
+    const ammoEl = document.getElementById('ammo');
+    const coinsEl = document.getElementById('coins');
+    const actionBtn = document.getElementById('action-overlay-btn');
+
+    // --- MOTOR DE AUDIO SINTETIZADO ---
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSound(type) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'jump') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.15);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'shoot') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(70, now + 0.12);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'stomp') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(60, now + 0.14);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      } else if (type === 'coin') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(780, now);
+        osc.frequency.setValueAtTime(1040, now + 0.07);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else if (type === 'ammo') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(660, now + 0.08);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else if (type === 'hurt') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.linearRampToValueAtTime(55, now + 0.35);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      } else if (type === 'win') {
+        osc.type = 'triangle';
+        [440, 554, 659, 880].forEach((freq, i) => {
+          osc.frequency.setValueAtTime(freq, now + i * 0.1);
+        });
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      }
+    }
+
+    // --- ESTADO Y CONTROLES ---
+    const GRAVITY = 0.6;
+    const FRICTION = 0.82;
+
+    let currentLevel = 1;
+    let levelWidth = 3200;
+    let gameState = 'PLAYING'; // PLAYING, LEVEL_CLEAR, GAMEOVER, WIN
+    let score = 0;
+    let lives = 3;
+    let ammo = 10;
+    let coinsCount = 0;
+    let cameraX = 0;
+    let shootCooldown = 0;
+
+    const input = { left: false, right: false, jump: false };
+
+    // Soporte teclado (por si se prueba en PC)
+    window.addEventListener('keydown', (e) => {
+      initAudio();
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') input.jump = true;
+      if ((e.code === 'KeyF' || e.code === 'KeyZ') && gameState === 'PLAYING') shootBullet();
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') input.jump = false;
+    });
+
+    // Vincular botones táctiles Multi-Touch
+    function bindTouchButton(id, onDown, onUp) {
+      const btn = document.getElementById(id);
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        initAudio();
+        btn.classList.add('active');
+        onDown();
+      }, { passive: false });
+
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        btn.classList.remove('active');
+        if (onUp) onUp();
+      }, { passive: false });
+
+      btn.addEventListener('touchcancel', (e) => {
+        btn.classList.remove('active');
+        if (onUp) onUp();
+      });
+    }
+
+    bindTouchButton('btn-left', () => input.left = true, () => input.left = false);
+    bindTouchButton('btn-right', () => input.right = true, () => input.right = false);
+    bindTouchButton('btn-jump', () => input.jump = true, () => input.jump = false);
+    bindTouchButton('btn-shoot', () => {
+      if (gameState === 'PLAYING') shootBullet();
+    });
+
+    actionBtn.addEventListener('click', () => {
+      initAudio();
+      if (gameState === 'LEVEL_CLEAR') {
+        currentLevel++;
+        loadLevel(currentLevel);
+        gameState = 'PLAYING';
+        actionBtn.style.display = 'none';
+      } else if (gameState === 'GAMEOVER' || gameState === 'WIN') {
+        resetFullGame();
+        actionBtn.style.display = 'none';
+      }
+    });
+
+    const player = {
+      x: 80,
+      y: 250,
+      width: 32,
+      height: 44,
+      vx: 0,
+      vy: 0,
+      speed: 5.5,
+      jumpPower: -13,
+      grounded: false,
+      invulnerable: 0,
+      facing: 1
+    };
+
+    let platforms = [];
+    let zombies = [];
+    let coins = [];
+    let ammoBoxes = [];
+    let bullets = [];
+    let particles = [];
+    let goal = { x: 3050, y: 240, width: 60, height: 130 };
+    let bgTheme = 'city';
+
+    // Suelo ajustado a height=420 (y = 370)
+    function loadLevel(lvl) {
+      bullets = [];
+      particles = [];
+      resetPlayerPosition();
+
+      if (lvl === 1) {
+        bgTheme = 'city';
+        levelWidth = 3200;
+        goal = { x: 3050, y: 240, width: 60, height: 130 };
+        platforms = [
+          { x: 0, y: 370, width: 750, height: 50, type: 'ground' },
+          { x: 850, y: 370, width: 650, height: 50, type: 'ground' },
+          { x: 1620, y: 370, width: 700, height: 50, type: 'ground' },
+          { x: 2450, y: 370, width: 750, height: 50, type: 'ground' },
+          { x: 250, y: 270, width: 120, height: 24, type: 'brick' },
+          { x: 450, y: 200, width: 120, height: 24, type: 'brick' },
+          { x: 740, y: 290, width: 100, height: 24, type: 'brick' },
+          { x: 1000, y: 260, width: 150, height: 24, type: 'brick' },
+          { x: 1220, y: 180, width: 120, height: 24, type: 'brick' },
+          { x: 1800, y: 250, width: 160, height: 24, type: 'brick' },
+          { x: 2050, y: 170, width: 140, height: 24, type: 'brick' },
+          { x: 2650, y: 250, width: 180, height: 24, type: 'brick' }
+        ];
+        zombies = [
+          { x: 420, y: 326, width: 32, height: 44, vx: -1.5, minX: 200, maxX: 700, hp: 1, type: 'walker' },
+          { x: 500, y: 156, width: 32, height: 44, vx: 1.2, minX: 450, maxX: 538, hp: 1, type: 'walker' },
+          { x: 1100, y: 326, width: 32, height: 44, vx: -2.3, minX: 870, maxX: 1450, hp: 1, type: 'runner' },
+          { x: 1850, y: 326, width: 32, height: 44, vx: -2.5, minX: 1640, maxX: 2280, hp: 1, type: 'runner' },
+          { x: 2650, y: 326, width: 32, height: 44, vx: -2.0, minX: 2470, maxX: 2980, hp: 1, type: 'walker' }
+        ];
+        coins = [
+          { x: 290, y: 230, collected: false }, { x: 490, y: 160, collected: false },
+          { x: 1060, y: 220, collected: false }, { x: 1270, y: 140, collected: false },
+          { x: 1870, y: 210, collected: false }, { x: 2730, y: 210, collected: false }
+        ];
+        ammoBoxes = [
+          { x: 770, y: 260, collected: false },
+          { x: 2100, y: 140, collected: false }
+        ];
+      } else if (lvl === 2) {
+        bgTheme = 'sewer';
+        levelWidth = 3500;
+        goal = { x: 3350, y: 240, width: 60, height: 130 };
+        platforms = [
+          { x: 0, y: 370, width: 600, height: 50, type: 'ground' },
+          { x: 720, y: 370, width: 550, height: 50, type: 'ground' },
+          { x: 1400, y: 370, width: 650, height: 50, type: 'ground' },
+          { x: 2180, y: 370, width: 550, height: 50, type: 'ground' },
+          { x: 2850, y: 370, width: 650, height: 50, type: 'ground' },
+          { x: 300, y: 270, width: 130, height: 24, type: 'brick' },
+          { x: 610, y: 280, width: 100, height: 24, type: 'brick' },
+          { x: 900, y: 250, width: 140, height: 24, type: 'brick' },
+          { x: 1120, y: 170, width: 130, height: 24, type: 'brick' },
+          { x: 1550, y: 260, width: 160, height: 24, type: 'brick' },
+          { x: 1800, y: 180, width: 140, height: 24, type: 'brick' },
+          { x: 2350, y: 260, width: 150, height: 24, type: 'brick' },
+          { x: 2740, y: 280, width: 100, height: 24, type: 'brick' }
+        ];
+        zombies = [
+          { x: 450, y: 326, width: 32, height: 44, vx: -2.4, minX: 180, maxX: 560, hp: 1, type: 'runner' },
+          { x: 950, y: 314, width: 42, height: 56, vx: -1.1, minX: 740, maxX: 1220, hp: 3, type: 'tank' },
+          { x: 1650, y: 326, width: 32, height: 44, vx: -2.8, minX: 1420, maxX: 2000, hp: 1, type: 'runner' },
+          { x: 1850, y: 136, width: 32, height: 44, vx: 1.5, minX: 1800, maxX: 1908, hp: 1, type: 'walker' },
+          { x: 2450, y: 314, width: 42, height: 56, vx: -1.3, minX: 2200, maxX: 2680, hp: 3, type: 'tank' },
+          { x: 3050, y: 326, width: 32, height: 44, vx: -2.8, minX: 2870, maxX: 3300, hp: 1, type: 'runner' }
+        ];
+        coins = [
+          { x: 350, y: 230, collected: false }, { x: 960, y: 210, collected: false },
+          { x: 1170, y: 130, collected: false }, { x: 1620, y: 220, collected: false },
+          { x: 2410, y: 220, collected: false }, { x: 3100, y: 320, collected: false }
+        ];
+        ammoBoxes = [
+          { x: 640, y: 250, collected: false },
+          { x: 1850, y: 150, collected: false },
+          { x: 2770, y: 250, collected: false }
+        ];
+      } else if (lvl === 3) {
+        bgTheme = 'bridge';
+        levelWidth = 3800;
+        goal = { x: 3630, y: 240, width: 60, height: 130 };
+        platforms = [
+          { x: 0, y: 370, width: 550, height: 50, type: 'ground' },
+          { x: 680, y: 370, width: 500, height: 50, type: 'ground' },
+          { x: 1320, y: 370, width: 520, height: 50, type: 'ground' },
+          { x: 1980, y: 370, width: 550, height: 50, type: 'ground' },
+          { x: 2660, y: 370, width: 1140, height: 50, type: 'ground' },
+          { x: 260, y: 270, width: 120, height: 24, type: 'brick' },
+          { x: 560, y: 280, width: 100, height: 24, type: 'brick' },
+          { x: 820, y: 250, width: 140, height: 24, type: 'brick' },
+          { x: 1050, y: 170, width: 130, height: 24, type: 'brick' },
+          { x: 1480, y: 260, width: 150, height: 24, type: 'brick' },
+          { x: 1850, y: 280, width: 110, height: 24, type: 'brick' },
+          { x: 2150, y: 240, width: 160, height: 24, type: 'brick' },
+          { x: 2850, y: 260, width: 150, height: 24, type: 'brick' },
+          { x: 3150, y: 200, width: 150, height: 24, type: 'brick' }
+        ];
+        zombies = [
+          { x: 400, y: 326, width: 32, height: 44, vx: -2.8, minX: 180, maxX: 510, hp: 1, type: 'runner' },
+          { x: 900, y: 314, width: 42, height: 56, vx: -1.3, minX: 700, maxX: 1130, hp: 3, type: 'tank' },
+          { x: 1500, y: 326, width: 32, height: 44, vx: -3.0, minX: 1340, maxX: 1800, hp: 1, type: 'runner' },
+          { x: 1700, y: 326, width: 32, height: 44, vx: 2.6, minX: 1340, maxX: 1800, hp: 1, type: 'runner' },
+          { x: 2250, y: 314, width: 42, height: 56, vx: -1.4, minX: 2000, maxX: 2480, hp: 3, type: 'tank' },
+          { x: 2900, y: 314, width: 42, height: 56, vx: -1.5, minX: 2680, maxX: 3550, hp: 3, type: 'tank' },
+          { x: 3200, y: 326, width: 32, height: 44, vx: -3.2, minX: 2680, maxX: 3550, hp: 1, type: 'runner' },
+          { x: 3450, y: 326, width: 32, height: 44, vx: -2.5, minX: 2680, maxX: 3550, hp: 1, type: 'walker' }
+        ];
+        coins = [
+          { x: 310, y: 230, collected: false }, { x: 880, y: 210, collected: false },
+          { x: 1100, y: 130, collected: false }, { x: 1540, y: 220, collected: false },
+          { x: 2220, y: 200, collected: false }, { x: 3210, y: 160, collected: false }
+        ];
+        ammoBoxes = [
+          { x: 590, y: 250, collected: false },
+          { x: 1100, y: 140, collected: false },
+          { x: 1890, y: 250, collected: false },
+          { x: 2900, y: 230, collected: false }
+        ];
+      }
+      updateHUD();
+    }
+
+    function resetPlayerPosition() {
+      player.x = 80;
+      player.y = 220;
+      player.vx = 0;
+      player.vy = 0;
+      player.invulnerable = 90;
+      cameraX = 0;
+    }
+
+    function resetFullGame() {
+      currentLevel = 1;
+      score = 0;
+      lives = 3;
+      ammo = 10;
+      coinsCount = 0;
+      gameState = 'PLAYING';
+      loadLevel(1);
+    }
+
+    function updateHUD() {
+      levelEl.textContent = currentLevel;
+      scoreEl.textContent = score;
+      livesEl.textContent = lives;
+      ammoEl.textContent = ammo;
+      coinsEl.textContent = coinsCount;
+    }
+
+    function showActionButton(text) {
+      actionBtn.textContent = text;
+      actionBtn.style.display = 'block';
+    }
+
+    function spawnParticles(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 7,
+          vy: (Math.random() - 0.8) * 7,
+          life: 25,
+          color
+        });
+      }
+    }
+
+    function shootBullet() {
+      if (ammo <= 0 || shootCooldown > 0) return;
+      ammo--;
+      shootCooldown = 14;
+      updateHUD();
+      playSound('shoot');
+
+      bullets.push({
+        x: player.facing === 1 ? player.x + player.width : player.x - 10,
+        y: player.y + 18,
+        width: 12,
+        height: 5,
+        vx: player.facing * 12,
+        life: 55
+      });
+    }
+
+    function loseLife() {
+      lives--;
+      updateHUD();
+      playSound('hurt');
+      spawnParticles(player.x + 16, player.y + 22, '#ff4d6d', 15);
+      if (lives <= 0) {
+        gameState = 'GAMEOVER';
+        showActionButton('JUGAR DE NUEVO');
+      } else {
+        resetPlayerPosition();
+      }
+    }
+
+    function checkCollision(a, b) {
+      return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+      );
+    }
+
+    function update() {
+      if (gameState !== 'PLAYING') return;
+      if (shootCooldown > 0) shootCooldown--;
+
+      if (input.left) {
+        player.vx = -player.speed;
+        player.facing = -1;
+      } else if (input.right) {
+        player.vx = player.speed;
+        player.facing = 1;
+      } else {
+        player.vx *= FRICTION;
+      }
+
+      if (input.jump && player.grounded) {
+        player.vy = player.jumpPower;
+        player.grounded = false;
+        playSound('jump');
+      }
+
+      player.vy += GRAVITY;
+
+      player.x += player.vx;
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.width > levelWidth) player.x = levelWidth - player.width;
+
+      for (const plat of platforms) {
+        if (checkCollision(player, plat)) {
+          if (player.vx > 0) player.x = plat.x - player.width;
+          else if (player.vx < 0) player.x = plat.x + plat.width;
+        }
+      }
+
+      player.y += player.vy;
+      player.grounded = false;
+
+      for (const plat of platforms) {
+        if (checkCollision(player, plat)) {
+          if (player.vy > 0) {
+            player.y = plat.y - player.height;
+            player.vy = 0;
+            player.grounded = true;
+          } else if (player.vy < 0) {
+            player.y = plat.y + plat.height;
+            player.vy = 0;
+          }
+        }
+      }
+
+      if (player.y > canvas.height + 50) loseLife();
+      if (player.invulnerable > 0) player.invulnerable--;
+
+      // Balas
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx;
+        b.life--;
+
+        let hit = false;
+        for (const plat of platforms) {
+          if (checkCollision(b, plat)) {
+            hit = true;
+            spawnParticles(b.x, b.y, '#ffd166', 4);
+            break;
+          }
+        }
+
+        if (!hit) {
+          for (const z of zombies) {
+            if (z.hp > 0 && checkCollision(b, z)) {
+              z.hp--;
+              hit = true;
+              spawnParticles(b.x, b.y, '#55a630', 8);
+              playSound('stomp');
+              if (z.hp <= 0) {
+                score += z.type === 'tank' ? 250 : 100;
+                updateHUD();
+              }
+              break;
+            }
+          }
+        }
+
+        if (hit || b.life <= 0) bullets.splice(i, 1);
+      }
+
+      // Zombies
+      for (const z of zombies) {
+        if (z.hp <= 0) continue;
+
+        z.x += z.vx;
+        if (z.x <= z.minX || z.x >= z.maxX) z.vx *= -1;
+
+        if (checkCollision(player, z)) {
+          const isStomping = player.vy > 0 && (player.y + player.height - player.vy) <= z.y + 18;
+
+          if (isStomping) {
+            z.hp--;
+            player.vy = -10.5;
+            playSound('stomp');
+            spawnParticles(z.x + z.width / 2, z.y, '#80ed99', 8);
+            if (z.hp <= 0) {
+              score += z.type === 'tank' ? 250 : 100;
+              updateHUD();
+            }
+          } else if (player.invulnerable === 0) {
+            loseLife();
+          }
+        }
+      }
+
+      // Monedas
+      for (const c of coins) {
+        if (!c.collected && checkCollision(player, { x: c.x - 10, y: c.y - 10, width: 20, height: 20 })) {
+          c.collected = true;
+          coinsCount++;
+          score += 50;
+          updateHUD();
+          playSound('coin');
+        }
+      }
+
+      // Munición
+      for (const box of ammoBoxes) {
+        if (!box.collected && checkCollision(player, { x: box.x, y: box.y, width: 22, height: 18 })) {
+          box.collected = true;
+          ammo += 6;
+          score += 30;
+          updateHUD();
+          playSound('ammo');
+          spawnParticles(box.x + 11, box.y + 9, '#80ed99', 6);
+        }
+      }
+
+      // Partículas
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.3;
+        p.life--;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Meta
+      if (checkCollision(player, goal)) {
+        score += 500;
+        updateHUD();
+        playSound('win');
+        if (currentLevel < 3) {
+          gameState = 'LEVEL_CLEAR';
+          showActionButton('SIGUIENTE NIVEL');
+        } else {
+          gameState = 'WIN';
+          showActionButton('JUGAR DE NUEVO');
+        }
+      }
+
+      cameraX = player.x - canvas.width / 3;
+      if (cameraX < 0) cameraX = 0;
+      if (cameraX > levelWidth - canvas.width) cameraX = levelWidth - canvas.width;
+    }
+
+    function drawBackground() {
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      if (bgTheme === 'city') {
+        grad.addColorStop(0, '#18142b');
+        grad.addColorStop(1, '#2d1e3e');
+      } else if (bgTheme === 'sewer') {
+        grad.addColorStop(0, '#0d1f17');
+        grad.addColorStop(1, '#1b3a2b');
+      } else {
+        grad.addColorStop(0, '#2b1218');
+        grad.addColorStop(1, '#1a1626');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = bgTheme === 'sewer' ? '#52b788' : '#f4f1de';
+      ctx.beginPath();
+      ctx.arc(650 - cameraX * 0.08, 65, 28, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function draw() {
+      drawBackground();
+
+      ctx.save();
+      ctx.translate(-cameraX, 0);
+
+      for (const plat of platforms) {
+        if (plat.type === 'ground') {
+          ctx.fillStyle = bgTheme === 'sewer' ? '#1f2d27' : '#2b2d42';
+          ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+          ctx.fillStyle = bgTheme === 'sewer' ? '#40916c' : '#386641';
+          ctx.fillRect(plat.x, plat.y, plat.width, 8);
+        } else {
+          ctx.fillStyle = '#8d5b4c';
+          ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+          ctx.strokeStyle = '#3e2723';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(plat.x, plat.y, plat.width, plat.height);
+        }
+      }
+
+      for (const c of coins) {
+        if (!c.collected) {
+          ctx.fillStyle = '#ffd166';
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#e09f3e';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      for (const box of ammoBoxes) {
+        if (!box.collected) {
+          ctx.fillStyle = '#2b9348';
+          ctx.fillRect(box.x, box.y, 22, 18);
+          ctx.strokeStyle = '#80ed99';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(box.x, box.y, 22, 18);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.fillText('+6', box.x + 4, box.y + 13);
+        }
+      }
+
+      ctx.fillStyle = '#4a4e69';
+      ctx.fillRect(goal.x, goal.y, goal.width, goal.height);
+      ctx.fillStyle = '#06d6a0';
+      ctx.fillRect(goal.x + 15, goal.y + 50, 30, 80);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(currentLevel === 3 ? 'RESCATE' : 'REFUGIO', goal.x + 4, goal.y - 8);
+
+      for (const z of zombies) {
+        if (z.hp <= 0) continue;
+
+        ctx.fillStyle = z.type === 'tank' ? '#d00000' : (z.type === 'runner' ? '#7209b7' : '#55a630');
+        ctx.fillRect(z.x, z.y, z.width, z.height);
+
+        ctx.fillStyle = '#212529';
+        ctx.fillRect(z.x, z.y + z.height * 0.5, z.width, z.height * 0.3);
+
+        ctx.fillStyle = '#ffea00';
+        const eyeOffset = z.vx > 0 ? z.width - 10 : 5;
+        ctx.fillRect(z.x + eyeOffset, z.y + 10, 5, 5);
+
+        if (z.type === 'tank') {
+          ctx.fillStyle = '#000';
+          ctx.fillRect(z.x, z.y - 10, z.width, 5);
+          ctx.fillStyle = '#ff4d6d';
+          ctx.fillRect(z.x, z.y - 10, (z.hp / 3) * z.width, 5);
+        }
+      }
+
+      ctx.fillStyle = '#ffea00';
+      for (const b of bullets) {
+        ctx.fillRect(b.x, b.y, b.width, b.height);
+      }
+
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, 4, 4);
+      }
+
+      if (player.invulnerable % 10 < 5) {
+        ctx.fillStyle = '#e63946';
+        ctx.fillRect(player.x, player.y + 14, player.width, 20);
+        ctx.fillStyle = '#1d3557';
+        ctx.fillRect(player.x + 4, player.y + 34, player.width - 8, 10);
+        ctx.fillStyle = '#f1faee';
+        ctx.fillRect(player.x + 4, player.y, player.width - 8, 14);
+        ctx.fillStyle = '#e63946';
+        ctx.fillRect(player.x + 2, player.y - 2, player.width - 4, 5);
+
+        ctx.fillStyle = '#adb5bd';
+        const gunX = player.facing === 1 ? player.x + player.width - 4 : player.x - 10;
+        ctx.fillRect(gunX, player.y + 18, 14, 5);
+      }
+
+      ctx.restore();
+
+      if (gameState !== 'PLAYING') {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = 'center';
+
+        if (gameState === 'LEVEL_CLEAR') {
+          ctx.fillStyle = '#4cc9f0';
+          ctx.font = 'bold 38px sans-serif';
+          ctx.fillText(`¡NIVEL ${currentLevel} COMPLETADO!`, canvas.width / 2, canvas.height / 2 - 30);
+        } else if (gameState === 'GAMEOVER') {
+          ctx.fillStyle = '#ef233c';
+          ctx.font = 'bold 38px sans-serif';
+          ctx.fillText('¡TE ATRAPARON LOS ZOMBIES!', canvas.width / 2, canvas.height / 2 - 30);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '20px sans-serif';
+          ctx.fillText(`Puntuación: ${score}`, canvas.width / 2, canvas.height / 2 + 10);
+        } else if (gameState === 'WIN') {
+          ctx.fillStyle = '#06d6a0';
+          ctx.font = 'bold 38px sans-serif';
+          ctx.fillText('¡SOBREVIVISTE AL APOCALIPSIS!', canvas.width / 2, canvas.height / 2 - 30);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '20px sans-serif';
+          ctx.fillText(`Puntuación Final: ${score}`, canvas.width / 2, canvas.height / 2 + 10);
+        }
+        ctx.textAlign = 'left';
+      }
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    loadLevel(1);
+    gameLoop();
+  </script>
+</body>
+</html>

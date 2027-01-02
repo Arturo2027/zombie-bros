@@ -3,73 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Zombie Bros - Test</title>
+  <title>Zombie Bros</title>
   <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #090d1e; color: #fff; font-family: system-ui, sans-serif; }
-    canvas { display: block; width: 100%; height: 100%; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #090d1e; color: #fff; font-family: system-ui, sans-serif; }
+    #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+    #hud {
+      position: fixed; top: 8px; left: 10px; right: 10px; z-index: 10; pointer-events: none;
+      display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800;
+    }
+    .pill {
+      background: rgba(12,18,38,.88); border: 1px solid rgba(255,255,255,.22);
+      border-radius: 10px; padding: 6px 10px; white-space: nowrap;
+    }
+    .wpn-pill { color: #ffd54f; border-color: rgba(255,213,79,.45); }
+
+    #pad {
+      position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 10; pointer-events: none;
+      display: flex; justify-content: space-between; align-items: flex-end;
+    }
+    .group { display: flex; gap: 10px; pointer-events: auto; }
+    .ctl {
+      width: 68px; height: 68px; border-radius: 16px; border: 2px solid rgba(255,255,255,.7);
+      background: rgba(18,26,52,.9); color: #fff; font-size: 20px; font-weight: 900; touch-action: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    }
+    .ctl small { font-size: 9px; letter-spacing: .4px; opacity: .9; }
+    .ctl.on { background: #ff8f00; transform: scale(.94); }
+    #atk { width: 98px; background: rgba(183,28,28,.92); border-color: #ff8a80; font-size: 14px; }
+    #jmp { width: 84px; background: rgba(2,119,189,.92); border-color: #81d4fa; font-size: 14px; }
+
     #menu {
-      position: fixed; inset: 0; display: grid; place-items: center;
-      background: rgba(9, 13, 30, .92); z-index: 10;
+      position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center;
+      background: rgba(9,13,30,.94);
     }
     #menu.hide { display: none; }
-    button {
-      padding: 16px 32px; font-size: 20px; font-weight: 800; border-radius: 14px;
-      border: 2px solid #ffe082; background: #ef6c00; color: #fff;
+    #menu h1 { font-size: clamp(2rem, 6vw, 3.2rem); color: #ff5252; text-shadow: 0 4px 0 #7f0000; }
+    #menu p { max-width: 460px; color: #ffd54f; font-size: 14px; line-height: 1.45; }
+    #play {
+      padding: 14px 34px; border-radius: 14px; border: 2px solid #ffe082;
+      background: linear-gradient(180deg, #ffa000, #e65100); color: #fff; font-size: 18px; font-weight: 900;
     }
-    #hud { position: fixed; top: 10px; left: 12px; z-index: 5; font-weight: 700; }
+    #err {
+      position: fixed; left: 10px; right: 10px; bottom: 92px; z-index: 30; pointer-events: none;
+      font-size: 11px; font-family: monospace; color: #ff8a80; text-align: center;
+    }
   </style>
 </head>
 <body>
-  <div id="hud">X: 0 | Estado: detenido</div>
   <canvas id="c"></canvas>
-  <div id="menu">
-    <button id="play" type="button">JUGAR</button>
-  </div>
-  <script>
-    const c = document.getElementById('c');
-    const ctx = c.getContext('2d');
-    const menu = document.getElementById('menu');
-    const play = document.getElementById('play');
-    const hud = document.getElementById('hud');
 
-    let running = false;
-    let x = 60;
-
-    function resize() {
-      c.width = window.innerWidth;
-      c.height = window.innerHeight;
-    }
-    resize();
-    window.addEventListener('resize', resize);
-
-    function start() {
-      running = true;
-      x = 60;
-      menu.classList.add('hide');
-    }
-
-    play.addEventListener('click', start);
-    play.addEventListener('touchend', (e) => { e.preventDefault(); start(); }, { passive: false });
-
-    function loop() {
-      ctx.fillStyle = '#090d1e';
-      ctx.fillRect(0, 0, c.width, c.height);
-
-      if (running) {
-        x += 3;
-        if (x > c.width - 40) x = 60;
-        hud.textContent = `X: ${Math.round(x)} | Estado: jugando`;
-      }
-
-      ctx.fillStyle = '#4caf50';
-      ctx.fillRect(x, c.height * 0.65, 36, 48);
-      requestAnimationFrame(loop);
-    }
-    loop();
-  </script>
-</body>
-</html>
-    <div id="hud">
+  <div id="hud">
     <div class="pill" id="hp">❤️❤️❤️ · NV 1/4</div>
     <div class="pill wpn-pill" id="wpn">🗡️ MACHETE (LVL 1)</div>
     <div class="pill" id="pts">🪙 0 · PTS 0</div>
@@ -87,410 +73,213 @@
   </div>
 
   <div id="menu">
-    <h1>ZOMBIE BROS 3D</h1>
-    <p>Machete (LVL 1) ➔ Rifle (LVL 2) ➔ Lanzallamas (LVL 3) ➔ Cohetes (LVL 4).<br>Gira el teléfono en horizontal para ver mejor la ciudad.</p>
+    <h1>ZOMBIE BROS</h1>
+    <p>Machete (LVL 1) ➔ Rifle (LVL 2) ➔ Fuego (LVL 3) ➔ Cohetes (LVL 4).<br>Derrota al BOSS al final del recorrido.</p>
     <button id="play" type="button">JUGAR</button>
   </div>
 
+  <div id="err"></div>
+
   <script>
-    const canvas = document.getElementById('c');
-    const ctx = canvas.getContext('2d');
-    const menu = document.getElementById('menu');
-    const playBtn = document.getElementById('play');
-    const hpEl = document.getElementById('hp');
-    const wpnEl = document.getElementById('wpn');
-    const ptsEl = document.getElementById('pts');
-    const atkLbl = document.getElementById('atk-lbl');
+    (function () {
+      const errEl = document.getElementById('err');
+      window.addEventListener('error', (e) => {
+        if (errEl) errEl.textContent = e.message || 'Error de script';
+      });
 
-    let W = 1, H = 1, DPR = 1;
-    function resize() {
-      DPR = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    }
-    resize();
-    window.addEventListener('resize', resize);
+      const canvas = document.getElementById('c');
+      const ctx = canvas ? canvas.getContext('2d') : null;
+      const menu = document.getElementById('menu');
+      const playBtn = document.getElementById('play');
+      const hpEl = document.getElementById('hp');
+      const wpnEl = document.getElementById('wpn');
+      const ptsEl = document.getElementById('pts');
+      const atkLbl = document.getElementById('atk-lbl');
 
-    let actx = null;
-    function sfx(f1, f2, d, type = 'sine', v = 0.12) {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        actx = actx || new AC();
-        if (actx.state === 'suspended') actx.resume();
-        const o = actx.createOscillator(), g = actx.createGain();
-        o.type = type;
-        o.frequency.setValueAtTime(f1, actx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(Math.max(35, f2), actx.currentTime + d);
-        g.gain.setValueAtTime(v, actx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
-        o.connect(g); g.connect(actx.destination);
-        o.start(); o.stop(actx.currentTime + d);
-      } catch (_) {}
-    }
-
-    const WEAPONS = [
-      { name: '🗡️ MACHETE (LVL 1)', tag: 'MACHETE', dmg: 35, cd: 16, range: 102, color: '#cfd8dc' },
-      { name: '🔫 RIFLE (LVL 2)',   tag: 'RIFLE',   dmg: 28, cd: 10, spd: 16, color: '#ffe082' },
-      { name: '🔥 FUEGO (LVL 3)',   tag: 'FUEGO',   dmg: 20, cd: 6,  spd: 11, color: '#ff6d00' },
-      { name: '🚀 COHETE (LVL 4)',  tag: 'COHETE',  dmg: 125, cd: 28, spd: 12, color: '#ff1744' }
-    ];
-
-    const state = {
-      running: false, finished: false,
-      hp: 3, coins: 0, score: 0, wpn: 0, cd: 0, inv: 0, slash: 0, walk: 0,
-      hero: { x: 120, y: 0, vx: 0, vy: 0, dir: 1, grounded: false },
-      input: { left: false, right: false },
-      plats: [], enemies: [], pickups: [], shots: [], fx: []
-    };
-
-    function syncHud() {
-      const w = WEAPONS[state.wpn];
-      hpEl.textContent = `${'❤️'.repeat(Math.max(0, state.hp))}${'🖤'.repeat(Math.max(0, 3 - state.hp))} · NV ${state.wpn + 1}/4`;
-      wpnEl.textContent = w.name;
-      atkLbl.textContent = w.tag;
-      ptsEl.textContent = `🪙 ${state.coins} · PTS ${state.score}`;
-    }
-
-    function resetLevel() {
-      state.hp = 3; state.coins = 0; state.score = 0; state.wpn = 0;
-      state.cd = 0; state.inv = 0; state.slash = 0; state.walk = 0; state.finished = false;
-      state.hero = { x: 120, y: 0, vx: 0, vy: 0, dir: 1, grounded: false };
-      state.plats = [
-        { x: -120, y: 0, w: 940, h: 140, col: '#4a5568' },
-        { x: 960,  y: 0, w: 1850, h: 140, col: '#4a5568' },
-        { x: 350,  y: 120, w: 210, h: 28, col: '#a84325' },
-        { x: 1080, y: 130, w: 220, h: 28, col: '#a84325' },
-        { x: 1460, y: 155, w: 220, h: 28, col: '#a84325' }
-      ];
-      state.pickups = [
-        { x: 425, y: 175, wpn: null },
-        { x: 495, y: 175, wpn: 1 },
-        { x: 1160, y: 185, wpn: 2 },
-        { x: 1540, y: 210, wpn: 3 }
-      ];
-      state.enemies = [
-        { x: 490, y: 0, kind: 'walker', hp: 55, maxHp: 55, spd: 1.35, r: 28, dead: false },
-        { x: 780, y: 0, kind: 'runner', hp: 40, maxHp: 40, spd: 3.0,  r: 26, dead: false },
-        { x: 1260, y: 0, kind: 'walker', hp: 65, maxHp: 65, spd: 1.5, r: 28, dead: false },
-        { x: 1620, y: 0, kind: 'runner', hp: 45, maxHp: 45, spd: 3.2, r: 26, dead: false },
-        { x: 2120, y: 0, kind: 'boss',   hp: 380, maxHp: 380, spd: 1.2, r: 58, dead: false }
-      ];
-      state.shots = []; state.fx = [];
-      syncHud();
-    }
-
-    function finish(win) {
-      if (state.finished) return;
-      state.finished = true; state.running = false;
-      state.input.left = false; state.input.right = false;
-      menu.querySelector('h1').textContent = win ? '¡VICTORIA!' : 'HAS CAÍDO';
-      menu.querySelector('p').textContent = `Puntos: ${state.score} · Monedas: ${state.coins}`;
-      playBtn.textContent = 'REINTENTAR';
-      menu.classList.remove('hide');
-    }
-
-    function jump() {
-      if (!state.running || state.finished || !state.hero.grounded) return;
-      state.hero.vy = 13.8; state.hero.grounded = false;
-      sfx(220, 560, 0.14, 'sine', 0.11);
-    }
-
-    function attack() {
-      if (!state.running || state.finished || state.cd > 0) return;
-      const w = WEAPONS[state.wpn];
-      state.cd = w.cd;
-      if (state.wpn === 0) {
-        state.slash = 10;
-        sfx(520, 140, 0.11, 'triangle', 0.14);
-        for (const e of state.enemies) {
-          if (e.dead) continue;
-          const d = (e.x - state.hero.x) * state.hero.dir;
-          if (d >= -16 && d <= w.range && Math.abs(e.y - state.hero.y) < 82) hitEnemy(e, w.dmg);
-        }
-      } else {
-        sfx(state.wpn === 3 ? 160 : 620, 80, state.wpn === 3 ? 0.25 : 0.09, 'sawtooth', 0.12);
-        state.shots.push({
-          x: state.hero.x + state.hero.dir * 38, y: state.hero.y + 42,
-          vx: state.hero.dir * w.spd, dmg: w.dmg, life: 52, col: w.color, r: state.wpn === 3 ? 11 : 6
-        });
+      let W = 1, H = 1, DPR = 1;
+      function resize() {
+        if (!canvas || !ctx) return;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(1, window.innerWidth);
+        H = Math.max(1, window.innerHeight);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       }
-    }
+      resize();
+      window.addEventListener('resize', resize);
 
-    function hitEnemy(e, dmg) {
-      if (state.finished || e.dead) return;
-      e.hp -= dmg;
-      sfx(150, 55, 0.09, 'square', 0.09);
-      for (let i = 0; i < 6; i++) {
-        state.fx.push({ x: e.x, y: e.y + 40, vx: (Math.random() - 0.5) * 6, vy: Math.random() * 5 + 1, life: 16, col: '#76ff03' });
+      let actx = null;
+      function sfx(f1, f2, d, type, v) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          actx = actx || new AC();
+          if (actx.state === 'suspended') actx.resume();
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.type = type || 'sine';
+          o.frequency.setValueAtTime(f1, actx.currentTime);
+          o.frequency.exponentialRampToValueAtTime(Math.max(35, f2), actx.currentTime + d);
+          g.gain.setValueAtTime(v || 0.1, actx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+          o.connect(g); g.connect(actx.destination);
+          o.start(); o.stop(actx.currentTime + d);
+        } catch (_) {}
       }
-      if (e.hp <= 0) {
-        e.dead = true;
-        state.score += e.kind === 'boss' ? 1000 : (e.kind === 'runner' ? 150 : 100);
+
+      const WEAPONS = [
+        { name: '🗡️ MACHETE (LVL 1)', tag: 'MACHETE', dmg: 35, cd: 16, range: 102, color: '#cfd8dc' },
+        { name: '🔫 RIFLE (LVL 2)',   tag: 'RIFLE',   dmg: 28, cd: 10, spd: 16, color: '#ffe082' },
+        { name: '🔥 FUEGO (LVL 3)',   tag: 'FUEGO',   dmg: 20, cd: 6,  spd: 11, color: '#ff6d00' },
+        { name: '🚀 COHETE (LVL 4)',  tag: 'COHETE',  dmg: 125, cd: 28, spd: 12, color: '#ff1744' }
+      ];
+
+      const state = {
+        running: false, finished: false,
+        hp: 3, coins: 0, score: 0, wpn: 0, cd: 0, inv: 0, slash: 0, walk: 0,
+        hero: { x: 120, y: 0, vx: 0, vy: 0, dir: 1, grounded: false },
+        input: { left: false, right: false },
+        plats: [], enemies: [], pickups: [], shots: [], fx: []
+      };
+
+      function syncHud() {
+        const w = WEAPONS[state.wpn];
+        if (hpEl) hpEl.textContent = `${'❤️'.repeat(Math.max(0, state.hp))}${'🖤'.repeat(Math.max(0, 3 - state.hp))} · NV ${state.wpn + 1}/4`;
+        if (wpnEl) wpnEl.textContent = w.name;
+        if (atkLbl) atkLbl.textContent = w.tag;
+        if (ptsEl) ptsEl.textContent = `🪙 ${state.coins} · PTS ${state.score}`;
+      }
+
+      function resetLevel() {
+        state.hp = 3; state.coins = 0; state.score = 0; state.wpn = 0;
+        state.cd = 0; state.inv = 0; state.slash = 0; state.walk = 0; state.finished = false;
+        state.input.left = false; state.input.right = false;
+        state.hero = { x: 120, y: 0, vx: 0, vy: 0, dir: 1, grounded: false };
+        state.plats = [
+          { x: -120, y: 0, w: 940, h: 140, col: '#4a5568' },
+          { x: 960,  y: 0, w: 1850, h: 140, col: '#4a5568' },
+          { x: 350,  y: 120, w: 210, h: 28, col: '#a84325' },
+          { x: 1080, y: 130, w: 220, h: 28, col: '#a84325' },
+          { x: 1460, y: 155, w: 220, h: 28, col: '#a84325' }
+        ];
+        state.pickups = [
+          { x: 425, y: 175, wpn: null },
+          { x: 495, y: 175, wpn: 1 },
+          { x: 1160, y: 185, wpn: 2 },
+          { x: 1540, y: 210, wpn: 3 }
+        ];
+        state.enemies = [
+          { x: 490, y: 0, kind: 'walker', hp: 55, maxHp: 55, spd: 1.35, r: 28, dead: false },
+          { x: 780, y: 0, kind: 'runner', hp: 40, maxHp: 40, spd: 3.0,  r: 26, dead: false },
+          { x: 1260, y: 0, kind: 'walker', hp: 65, maxHp: 65, spd: 1.5, r: 28, dead: false },
+          { x: 1620, y: 0, kind: 'runner', hp: 45, maxHp: 45, spd: 3.2, r: 26, dead: false },
+          { x: 2120, y: 0, kind: 'boss',   hp: 380, maxHp: 380, spd: 1.2, r: 58, dead: false }
+        ];
+        state.shots = []; state.fx = [];
         syncHud();
-        if (e.kind === 'boss') finish(true);
-      }
-    }
-
-    function drawCityBackdrop(camX, groundY) {
-      const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-      sky.addColorStop(0, '#0a1026');
-      sky.addColorStop(0.55, '#192244');
-      sky.addColorStop(1, '#2b2d52');
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-
-      // Luna llena con halo y cráteres
-      const moonX = W * 0.72 - (camX * 0.05) % 180;
-      const moonY = Math.max(85, groundY * 0.34);
-      const moonR = Math.min(W, H) * 0.11;
-      const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.6, moonX, moonY, moonR * 2.2);
-      halo.addColorStop(0, 'rgba(255,246,204,0.45)');
-      halo.addColorStop(1, 'rgba(255,246,204,0)');
-      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(moonX, moonY, moonR * 2.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f8f2d4'; ctx.beginPath(); ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(170,162,135,0.28)';
-      ctx.beginPath(); ctx.arc(moonX - moonR * 0.25, moonY - moonR * 0.1, moonR * 0.22, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(moonX + moonR * 0.28, moonY + moonR * 0.22, moonR * 0.15, 0, Math.PI * 2); ctx.fill();
-
-      // Edificios urbanos en parallax
-      const bWidth = 120;
-      const startIdx = Math.floor((camX * 0.25) / bWidth) - 1;
-      const count = Math.ceil(W / bWidth) + 3;
-      for (let i = startIdx; i < startIdx + count; i++) {
-        const bx = i * bWidth - camX * 0.25;
-        const bh = 110 + ((Math.abs(i * 53) % 4) * 42);
-        const by = groundY - bh;
-        ctx.fillStyle = i % 2 === 0 ? '#1c243b' : '#262b45';
-        ctx.fillRect(bx, by, bWidth - 8, bh);
-
-        ctx.fillStyle = '#ffd54f';
-        for (let wy = by + 18; wy < groundY - 26; wy += 28) {
-          for (let wx = bx + 14; wx < bx + bWidth - 28; wx += 28) {
-            if ((Math.abs(i * 17 + wx + wy) % 3) === 0) ctx.fillRect(wx, wy, 12, 16);
-          }
-        }
       }
 
-      // Tienda MARTS
-      const martX = 240 - camX * 0.7;
-      const martY = groundY - 96;
-      ctx.fillStyle = '#333b52'; ctx.fillRect(martX, martY, 152, 96);
-      ctx.fillStyle = '#191d2b'; ctx.fillRect(martX + 14, martY + 42, 42, 34);
-      ctx.fillRect(martX + 94, martY + 42, 42, 34);
-      ctx.fillStyle = '#b71c1c'; ctx.fillRect(martX + 26, martY + 8, 100, 26);
-      ctx.fillStyle = '#fff'; ctx.font = '900 16px sans-serif'; ctx.fillText('MARTS', martX + 46, martY + 27);
-    }
-
-    function drawChibi(sx, baseY, dir, opts) {
-      const { skin, shirt, pants, scale, isBoss, slash, weapon, stepPhase, hp, maxHp } = opts;
-      const s = scale || 1;
-      const swing = Math.sin(stepPhase || 0) * 9 * s;
-
-      // Sombra
-      ctx.fillStyle = 'rgba(0,0,0,.42)';
-      ctx.beginPath(); ctx.ellipse(sx, baseY + 3, 24 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
-
-      // Piernas
-      ctx.fillStyle = pants || '#2d3748';
-      ctx.fillRect(sx - 14 * s, baseY - 22 * s + swing * 0.4, 10 * s, 22 * s);
-      ctx.fillRect(sx + 4 * s,  baseY - 22 * s - swing * 0.4, 10 * s, 22 * s);
-
-      // Torso con borde 3D
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(sx - 19 * s + dir * 4 * s, baseY - 58 * s - 3 * s, 38 * s, 38 * s);
-      ctx.fillStyle = shirt;
-      ctx.fillRect(sx - 19 * s, baseY - 58 * s, 38 * s, 38 * s);
-
-      if (isBoss) {
-        ctx.fillStyle = '#ff9100';
-        ctx.fillRect(sx - 16 * s, baseY - 54 * s, 8 * s, 30 * s);
-        ctx.fillRect(sx + 8 * s,  baseY - 54 * s, 8 * s, 30 * s);
-      }
-
-      // Cabeza Chibi
-      ctx.fillStyle = skin;
-      ctx.beginPath(); ctx.arc(sx, baseY - 74 * s, 22 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#1f2937'; ctx.stroke();
-
-      // Banda o casco
-      if (isBoss) {
-        ctx.fillStyle = '#fbc02d';
-        ctx.beginPath(); ctx.arc(sx, baseY - 82 * s, 23 * s, Math.PI, 0); ctx.fill();
-        ctx.fillRect(sx - 26 * s, baseY - 84 * s, 52 * s, 7 * s);
-      } else {
-        ctx.fillStyle = '#d32f2f';
-        ctx.fillRect(sx - 22 * s, baseY - 84 * s, 44 * s, 7 * s);
-      }
-
-      // Ojos
-      ctx.fillStyle = isBoss ? '#ffea00' : '#111827';
-      ctx.beginPath();
-      ctx.arc(sx + dir * 6 * s, baseY - 73 * s, 3.2 * s, 0, Math.PI * 2);
-      ctx.arc(sx + dir * 15 * s, baseY - 73 * s, 3.2 * s, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Arma visible
-      if (weapon === 0) {
-        ctx.save();
-        ctx.translate(sx + dir * 16 * s, baseY - 42 * s);
-        ctx.rotate(slash > 0 ? dir * -0.9 : dir * 0.35);
-        ctx.fillStyle = '#4e342e'; ctx.fillRect(0, -3, 12 * s, 6);
-        ctx.fillStyle = '#eceff1'; ctx.fillRect(10 * s, -5, 34 * s, 8);
-        ctx.restore();
-      } else if (weapon === 1) {
-        ctx.fillStyle = '#455a64'; ctx.fillRect(sx + dir * 8 * s, baseY - 46 * s, dir * 34 * s, 9);
-      } else if (weapon === 2) {
-        ctx.fillStyle = '#ff5722'; ctx.fillRect(sx + dir * 8 * s, baseY - 46 * s, dir * 32 * s, 12);
-      } else if (weapon === 3) {
-        ctx.fillStyle = '#d32f2f'; ctx.fillRect(sx + dir * 4 * s, baseY - 50 * s, dir * 40 * s, 14);
-      }
-
-      // Arco de corte
-      if (slash > 0) {
-        ctx.strokeStyle = 'rgba(224,247,250,0.92)'; ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(sx + dir * 24, baseY - 44, 38, dir === 1 ? -0.9 : Math.PI - 0.9, dir === 1 ? 0.9 : Math.PI + 0.9);
-        ctx.stroke();
-      }
-
-      // Barra de vida del BOSS
-      if (isBoss && hp > 0) {
-        const bw = 96;
-        ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(sx - bw / 2, baseY - 122 * s, bw, 10);
-        ctx.fillStyle = '#ff1744'; ctx.fillRect(sx - bw / 2, baseY - 122 * s, bw * Math.max(0, hp / maxHp), 10);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('BOSS', sx - 14, baseY - 126 * s);
-      }
-    }
-
-    function loop() {
-      requestAnimationFrame(loop);
-      if (state.running && !state.finished) {
-        const h = state.hero;
-        if (state.input.left) { h.vx = -5.4; h.dir = -1; }
-        else if (state.input.right) { h.vx = 5.4; h.dir = 1; }
-        else h.vx *= 0.72;
-
-        h.x = Math.max(20, h.x + h.vx);
-        if (Math.abs(h.vx) > 0.6 && h.grounded) state.walk += 0.25;
-        h.vy -= 0.75;
-        const prevY = h.y;
-        h.y += h.vy;
-        h.grounded = false;
-
-        for (const p of state.plats) {
-          if (h.x + 16 > p.x && h.x - 16 < p.x + p.w && h.vy <= 0 && prevY >= p.y - 8 && h.y <= p.y) {
-            h.y = p.y; h.vy = 0; h.grounded = true;
-          }
-        }
-        if (h.y < -260) {
-          state.hp--; syncHud();
-          if (state.hp <= 0) finish(false);
-          else { h.x = Math.max(120, h.x - 160); h.y = 220; h.vy = 0; }
-        }
+      function finish(win) {
         if (state.finished) return;
+        state.finished = true; state.running = false;
+        state.input.left = false; state.input.right = false;
+        if (menu) {
+          const h1 = menu.querySelector('h1');
+          const p = menu.querySelector('p');
+          if (h1) h1.textContent = win ? '¡VICTORIA!' : 'HAS CAÍDO';
+          if (p) p.textContent = `Puntos: ${state.score} · Monedas: ${state.coins}`;
+          if (playBtn) playBtn.textContent = 'REINTENTAR';
+          menu.classList.remove('hide');
+        }
+      }
 
-        if (state.cd > 0) state.cd--;
-        if (state.inv > 0) state.inv--;
-        if (state.slash > 0) state.slash--;
+      function jump() {
+        if (!state.running || state.finished || !state.hero.grounded) return;
+        state.hero.vy = 13.8; state.hero.grounded = false;
+        sfx(220, 560, 0.14, 'sine', 0.11);
+      }
 
-        for (let i = state.shots.length - 1; i >= 0; i--) {
-          const s = state.shots[i]; s.x += s.vx; s.life--;
+      function attack() {
+        if (!state.running || state.finished || state.cd > 0) return;
+        const w = WEAPONS[state.wpn];
+        state.cd = w.cd;
+        if (state.wpn === 0) {
+          state.slash = 10;
+          sfx(520, 140, 0.11, 'triangle', 0.14);
           for (const e of state.enemies) {
-            if (!e.dead && Math.abs(s.x - e.x) < e.r + 12 && Math.abs(s.y - (e.y + 42)) < e.r + 24) {
-              hitEnemy(e, s.dmg); s.life = 0; break;
+            if (e.dead) continue;
+            const d = (e.x - state.hero.x) * state.hero.dir;
+            if (d >= -16 && d <= w.range && Math.abs(e.y - state.hero.y) < 82) hitEnemy(e, w.dmg);
+          }
+        } else {
+          sfx(state.wpn === 3 ? 160 : 620, 80, state.wpn === 3 ? 0.25 : 0.09, 'sawtooth', 0.12);
+          state.shots.push({
+            x: state.hero.x + state.hero.dir * 38, y: state.hero.y + 42,
+            vx: state.hero.dir * w.spd, dmg: w.dmg, life: 52, col: w.color, r: state.wpn === 3 ? 11 : 6
+          });
+        }
+      }
+
+      function hitEnemy(e, dmg) {
+        if (state.finished || e.dead) return;
+        e.hp -= dmg;
+        sfx(150, 55, 0.09, 'square', 0.09);
+        for (let i = 0; i < 6; i++) {
+          state.fx.push({ x: e.x, y: e.y + 40, vx: (Math.random() - 0.5) * 6, vy: Math.random() * 5 + 1, life: 16, col: '#76ff03' });
+        }
+        if (e.hp <= 0) {
+          e.dead = true;
+          state.score += e.kind === 'boss' ? 1000 : (e.kind === 'runner' ? 150 : 100);
+          syncHud();
+          if (e.kind === 'boss') finish(true);
+        }
+      }
+
+      function drawCityBackdrop(camX, groundY) {
+        const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+        sky.addColorStop(0, '#0a1026');
+        sky.addColorStop(0.55, '#192244');
+        sky.addColorStop(1, '#2b2d52');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+        const moonX = W * 0.72 - (camX * 0.05) % 180;
+        const moonY = Math.max(85, groundY * 0.34);
+        const moonR = Math.min(W, H) * 0.11;
+        ctx.fillStyle = '#f8f2d4';
+        ctx.beginPath(); ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2); ctx.fill();
+
+        const bWidth = 120;
+        const startIdx = Math.floor((camX * 0.25) / bWidth) - 1;
+        const count = Math.ceil(W / bWidth) + 3;
+        for (let i = startIdx; i < startIdx + count; i++) {
+          const bx = i * bWidth - camX * 0.25;
+          const bh = 110 + ((Math.abs(i * 53) % 4) * 42);
+          const by = groundY - bh;
+          ctx.fillStyle = i % 2 === 0 ? '#1c243b' : '#262b45';
+          ctx.fillRect(bx, by, bWidth - 8, bh);
+          ctx.fillStyle = '#ffd54f';
+          for (let wy = by + 18; wy < groundY - 26; wy += 28) {
+            for (let wx = bx + 14; wx < bx + bWidth - 28; wx += 28) {
+              if ((Math.abs(i * 17 + wx + wy) % 3) === 0) ctx.fillRect(wx, wy, 12, 16);
             }
           }
-          if (state.finished) return;
-          if (s.life <= 0) state.shots.splice(i, 1);
         }
 
-        for (const e of state.enemies) {
-          if (e.dead) continue;
-          if (Math.abs(e.x - h.x) < 780) e.x += (h.x < e.x ? -1 : 1) * e.spd;
-          if (state.inv === 0 && Math.abs(e.x - h.x) < e.r + 12 && Math.abs(e.y - h.y) < 42) {
-            state.hp--; state.inv = 55; sfx(140, 45, 0.15, 'sawtooth', 0.15); syncHud();
-            if (state.hp <= 0) { finish(false); return; }
-          }
-        }
-
-        for (let i = state.pickups.length - 1; i >= 0; i--) {
-          const pk = state.pickups[i];
-          if (Math.hypot(pk.x - h.x, pk.y - (h.y + 42)) < 50) {
-            if (pk.wpn == null) { state.coins++; state.score += 50; }
-            else { state.wpn = pk.wpn; state.score += 200; }
-            sfx(880, 1320, 0.13, 'sine', 0.11);
-            state.pickups.splice(i, 1); syncHud();
-          }
-        }
-
-        for (let i = state.fx.length - 1; i >= 0; i--) {
-          const p = state.fx[i]; p.x += p.vx; p.y += p.vy; p.vy -= 0.35; p.life--;
-          if (p.life <= 0) state.fx.splice(i, 1);
-        }
+        const martX = 240 - camX * 0.7;
+        const martY = groundY - 96;
+        ctx.fillStyle = '#333b52'; ctx.fillRect(martX, martY, 152, 96);
+        ctx.fillStyle = '#b71c1c'; ctx.fillRect(martX + 26, martY + 8, 100, 26);
+        ctx.fillStyle = '#fff'; ctx.font = '900 16px sans-serif'; ctx.fillText('MARTS', martX + 46, martY + 27);
       }
 
-      const camX = state.hero.x - W * 0.28;
-      const groundY = H * 0.72;
-      drawCityBackdrop(camX, groundY);
+      function drawChibi(sx, baseY, dir, opts) {
+        const { skin, shirt, pants, scale, isBoss, slash, weapon, stepPhase, hp, maxHp } = opts;
+        const s = scale || 1;
+        const swing = Math.sin(stepPhase || 0) * 9 * s;
 
-      // Plataformas y corte de tierra
-      for (const p of state.plats) {
-        const sx = p.x - camX, sy = groundY - p.y;
-        ctx.fillStyle = p.y === 0 ? '#5d4037' : p.col;
-        ctx.fillRect(sx, sy, p.w, p.h);
-        ctx.fillStyle = p.y === 0 ? '#78909c' : '#d84315';
-        ctx.fillRect(sx, sy, p.w, 10);
-      }
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
+        ctx.beginPath(); ctx.ellipse(sx, baseY + 3, 24 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Pickups
-      for (const pk of state.pickups) {
-        const sx = pk.x - camX, sy = groundY - pk.y;
-        ctx.fillStyle = pk.wpn == null ? '#ffca28' : WEAPONS[pk.wpn].color;
-        ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#111827'; ctx.font = 'bold 9px sans-serif';
-        ctx.fillText(pk.wpn == null ? '$' : WEAPONS[pk.wpn].tag.slice(0, 3), sx - 9, sy + 3);
-      }
-
-      // Enemigos
-      for (const e of state.enemies) {
-        if (e.dead) continue;
-        const isBoss = e.kind === 'boss';
-        drawChibi(e.x - camX, groundY - e.y, e.x > state.hero.x ? -1 : 1, {
-          skin: isBoss ? '#689f38' : '#7cb342',
-          shirt: isBoss ? '#e65100' : (e.kind === 'runner' ? '#c62828' : '#3949ab'),
-          pants: '#263238',
-          scale: isBoss ? 1.75 : 1,
-          isBoss,
-          stepPhase: state.hero.x * 0.04,
-          hp: e.hp, maxHp: e.maxHp
-        });
-      }
-
-      // Proyectiles y partículas
-      for (const s of state.shots) {
-        ctx.fillStyle = s.col;
-        ctx.beginPath(); ctx.arc(s.x - camX, groundY - s.y, s.r, 0, Math.PI * 2); ctx.fill();
-      }
-      for (const p of state.fx) {
-        ctx.fillStyle = p.col;
-        ctx.fillRect(p.x - camX, groundY - p.y, 6, 6);
-      }
-
-      // Héroe
-      if (state.inv === 0 || Math.floor(state.inv / 4) % 2 === 0) {
-        drawChibi(state.hero.x - camX, groundY - state.hero.y, state.hero.dir, {
-          skin: '#f5c6a5', shirt: '#4c5c36', pants: '#3b5323',
-          scale: 1, slash: state.slash, weapon: state.wpn, stepPhase: state.walk
-        });
-      }
-    }
-
-    playBtn.addEventListener('click', () => {
-      resetLevel();
-      menu.classList.add('hide');
-      state.running = true;
-    });
-
-    const bindHold = (id, k) => {
-      c
+        ctx.fillStyle = pants || '#2d3748';
+        ctx.fillRect(sx - 14 * s, baseY - 22 * s + swing * 0.
+        

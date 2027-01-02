@@ -91,7 +91,6 @@
     window.addEventListener('error', (e) => logErr(e.message || 'Error de ejecución'));
     window.addEventListener('unhandledrejection', (e) => logErr(String(e.reason || 'Error de módulo')));
 
-    // Audio ligero (Web Audio API)
     let actx = null;
     function beep(freq, endFreq, dur, type = 'sine', gainVal = 0.14) {
       try {
@@ -111,10 +110,19 @@
       } catch (_) {}
     }
 
-    // Escena 3D
     const canvas = document.getElementById('c');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    let renderer = null;
+    let use2DFallback = false;
+    let ctx2d = null;
+
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    } catch (_) {
+      use2DFallback = true;
+      ctx2d = canvas.getContext('2d');
+      logErr('WebGL no disponible en este navegador: usando modo 2D de respaldo.');
+    }
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b1024);
@@ -122,11 +130,18 @@
 
     const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 120);
     function resize() {
-      const w = window.innerWidth, h = window.innerHeight;
-      camera.aspect = w / Math.max(1, h);
-      camera.position.z = camera.aspect < 1 ? 19 : 13.5;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
+      const w = window.innerWidth, h = Math.max(1, window.innerHeight);
+      if (renderer) {
+        camera.aspect = w / h;
+        camera.position.z = camera.aspect < 1 ? 19 : 13.5;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      } else if (ctx2d) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
     }
     resize();
     window.addEventListener('resize', resize);
@@ -143,7 +158,6 @@
     moon.position.set(18, 10, -18);
     scene.add(moon);
 
-    // Estado del juego
     const WEAPONS = [
       { id: 'machete', label: '🗡️ Machete', dmg: 35, cd: 16, range: 2.5 },
       { id: 'rifle',   label: '🔫 Rifle',   dmg: 28, cd: 10, speed: 0.55 },
@@ -153,6 +167,7 @@
 
     const state = {
       running: false,
+      finished: false,
       hp: 3,
       coins: 0,
       score: 0,
@@ -240,9 +255,9 @@
         pickups.push({ x, y, wpnIdx, m });
       };
       spawnPickup(10.5, 3.9, null);
-      spawnPickup(12.6, 3.9, 1); // Rifle
-      spawnPickup(29.2, 4.1, 2); // Lanzallamas
-      spawnPickup(38.5, 4.9, 3); // Lanzacohetes
+      spawnPickup(12.6, 3.9, 1);
+      spawnPickup(29.2, 4.1, 2);
+      spawnPickup(38.5, 4.9, 3);
 
       const spawnEnemy = (x, kind) => {
         const isBoss = kind === 'boss';
@@ -264,26 +279,28 @@
       spawnEnemy(48, 'boss');
 
       state.hp = 3; state.coins = 0; state.score = 0; state.weaponIdx = 0;
-      state.cooldown = 0; state.invuln = 0;
+      state.cooldown = 0; state.invuln = 0; state.finished = false;
       state.hero = { x: 0, y: 0.4, vx: 0, vy: 0, dir: 1, grounded: false, walk: 0 };
       syncHud();
     }
 
     function jump() {
-      if (!state.running || !state.hero.grounded) return;
+      if (!state.running || state.finished || !state.hero.grounded) return;
       state.hero.vy = 0.34;
       state.hero.grounded = false;
       beep(200, 520, 0.16, 'sine', 0.12);
     }
 
     function attack() {
-      if (!state.running || state.cooldown > 0) return;
+      if (!state.running || state.finished || state.cooldown > 0) return;
       const w = WEAPONS[state.weaponIdx];
       state.cooldown = w.cd;
       if (w.id === 'machete') {
         beep(520, 140, 0.12, 'triangle', 0.16);
         enemies.forEach(e => {
-          if (!e.dead && Math.abs(e.x - state.hero.x) < w.range && Math.abs(e.y - state.hero.y) < 1.8) {
+          if (e.dead) return;
+          const forwardDist = (e.x - state.hero.x) * state.hero.dir;
+          if (forwardDist >= -0.25 && forwardDist <= w.range && Math.abs(e.y - state.hero.y) < 1.8) {
             hitEnemy(e, w.dmg);
           }
         });
@@ -298,9 +315,10 @@
     }
 
     function hitEnemy(e, dmg) {
+      if (state.finished || e.dead) return;
       e.hp -= dmg;
       beep(150, 55, 0.1, 'square', 0.1);
-      if (e.hp <= 0 && !e.dead) {
+      if (e.hp <= 0) {
         e.dead = true;
         worldGroup.remove(e.m);
         state.score += e.kind === 'boss' ? 1000 : (e.kind === 'runner' ? 150 : 100);
@@ -310,16 +328,51 @@
     }
 
     function finish(win) {
+      if (state.finished) return;
+      state.finished = true;
       state.running = false;
+      state.input.left = false;
+      state.input.right = false;
       menuEl.querySelector('h1').textContent = win ? '¡VICTORIA!' : 'HAS CAÍDO';
       menuEl.querySelector('p').textContent = `Puntos finales: ${state.score} · Monedas: ${state.coins}`;
       playBtn.textContent = 'JUGAR DE NUEVO';
       menuEl.classList.remove('hide');
     }
 
+    function renderFallback2D() {
+      const w = window.innerWidth, h = window.innerHeight;
+      const groundY = h * 0.72;
+      const camX = state.hero.x * 48 - w * 0.3;
+      ctx2d.fillStyle = '#0b1024';
+      ctx2d.fillRect(0, 0, w, h);
+
+      ctx2d.fillStyle = '#37474f';
+      for (const p of platforms) {
+        ctx2d.fillRect(p.x * 48 - camX, groundY - p.y * 48, p.w * 48, Math.max(14, p.h * 48));
+      }
+      ctx2d.fillStyle = '#ffca28';
+      for (const pk of pickups) {
+        ctx2d.beginPath();
+        ctx2d.arc(pk.x * 48 - camX, groundY - pk.y * 48, 10, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+      for (const e of enemies) {
+        if (e.dead) continue;
+        ctx2d.fillStyle = e.kind === 'boss' ? '#ff6d00' : (e.kind === 'runner' ? '#c62828' : '#558b2f');
+        const size = e.kind === 'boss' ? 46 : 26;
+        ctx2d.fillRect(e.x * 48 - camX - size / 2, groundY - e.y * 48 - size, size, size);
+      }
+      for (const s of shots) {
+        ctx2d.fillStyle = '#ffe082';
+        ctx2d.fillRect(s.x * 48 - camX - 6, groundY - s.y * 48 - 3, 12, 6);
+      }
+      ctx2d.fillStyle = '#f5c6a5';
+      ctx2d.fillRect(state.hero.x * 48 - camX - 13, groundY - state.hero.y * 48 - 34, 26, 34);
+    }
+
     function tick() {
       requestAnimationFrame(tick);
-      if (state.running) {
+      if (state.running && !state.finished) {
         const h = state.hero;
         if (state.input.left) { h.vx = -0.14; h.dir = -1; }
         else if (state.input.right) { h.vx = 0.14; h.dir = 1; }
@@ -338,10 +391,11 @@
         }
         if (h.y < -5) {
           state.hp--; syncHud();
-          if (state.hp <= 0) finish(false);
+          if (state.hp <= 0) { finish(false); }
           else { h.x = Math.max(0, h.x - 3); h.y = 4; h.vy = 0; }
         }
 
+        if (state.finished) return;
         if (state.cooldown > 0) state.cooldown--;
         if (state.invuln > 0) state.invuln--;
 
@@ -357,6 +411,7 @@
               hitEnemy(e, s.dmg); s.life = 0; break;
             }
           }
+          if (state.finished) return;
           if (s.life <= 0) { worldGroup.remove(s.m); shots.splice(i, 1); }
         }
 
@@ -366,7 +421,7 @@
           e.m.position.set(e.x, e.y, 0);
           if (state.invuln === 0 && Math.abs(e.x - h.x) < e.r * 0.7 && Math.abs(e.y - h.y) < 1.2) {
             state.hp--; state.invuln = 55; beep(130, 50, 0.16, 'sawtooth', 0.18); syncHud();
-            if (state.hp <= 0) finish(false);
+            if (state.hp <= 0) { finish(false); return; }
           }
         }
 
@@ -385,7 +440,9 @@
         camera.position.y += (h.y + 3.6 - camera.position.y) * 0.08;
         camera.lookAt(h.x + 2.0, h.y + 1.4, 0);
       }
-      renderer.render(scene, camera);
+
+      if (renderer) renderer.render(scene, camera);
+      else if (ctx2d) renderFallback2D();
     }
 
     playBtn.addEventListener('click', () => {
@@ -397,12 +454,26 @@
 
     const bindHold = (id, key) => {
       const el = document.getElementById(id);
-      const down = (e) => { e.preventDefault(); state.input[key] = true; el.classList.add('on'); };
-      const up = (e) => { e.preventDefault(); state.input[key] = false; el.classList.remove('on'); };
+      const down = (e) => {
+        e.preventDefault();
+        if (el.setPointerCapture && e.pointerId != null) {
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        state.input[key] = true;
+        el.classList.add('on');
+      };
+      const up = (e) => {
+        e.preventDefault();
+        if (el.releasePointerCapture && e.pointerId != null && el.hasPointerCapture?.(e.pointerId)) {
+          try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        state.input[key] = false;
+        el.classList.remove('on');
+      };
       el.addEventListener('pointerdown', down);
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
-      el.addEventListener('pointerleave', up);
+      el.addEventListener('lostpointercapture', up);
     };
     bindHold('left', 'left');
     bindHold('right', 'right');
@@ -424,4 +495,3 @@
   </script>
 </body>
 </html>
-

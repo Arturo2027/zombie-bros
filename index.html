@@ -2,1499 +2,577 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, orientation=landscape">
-    <title>Zombie Bros - 3D Chibi Edition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zombie Bros 3D Chibi</title>
     <style>
         * {
             box-sizing: border-box;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-touch-callout: none;
             margin: 0;
             padding: 0;
         }
-        body, html {
+        html, body {
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #0b0d19;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0d1d;
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            touch-action: none;
         }
-        #game-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-        canvas {
-            display: block;
+        #game-canvas {
+            position: fixed;
+            inset: 0;
             width: 100%;
             height: 100%;
-            object-fit: contain;
-            background-color: #0e1122;
+            display: block;
         }
-        /* Pantalla de Inicio / Menú */
-        #start-screen, #gameover-screen, #victory-screen {
-            position: absolute;
+        /* HUD Superior */
+        #hud {
+            position: fixed;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(11, 13, 25, 0.92);
+            right: 0;
+            height: 48px;
+            background: linear-gradient(180deg, rgba(10,13,29,0.92) 0%, rgba(10,13,29,0.5) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            color: #fff;
+            font-weight: 800;
+            font-size: 14px;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .hud-group { display: flex; align-items: center; gap: 14px; }
+        .heart { color: #ff2e55; font-size: 18px; }
+        .heart.lost { color: #37474f; }
+        #hud-weapon { color: #ffca28; background: rgba(255,202,40,0.15); padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,202,40,0.4); }
+        #hud-score { color: #00e676; }
+
+        /* Controles Táctiles HTML Reales */
+        #controls {
+            position: fixed;
+            bottom: 14px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 6;
+            pointer-events: none;
+        }
+        .ctrl-cluster {
+            display: flex;
+            gap: 14px;
+            pointer-events: auto;
+        }
+        .ctrl-btn {
+            width: 68px;
+            height: 68px;
+            border-radius: 18px;
+            border: 2.5px solid rgba(255,255,255,0.75);
+            background: rgba(24, 32, 56, 0.72);
+            backdrop-filter: blur(4px);
+            color: #fff;
+            font-size: 24px;
+            font-weight: 900;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+            cursor: pointer;
+        }
+        .ctrl-btn span { font-size: 10px; letter-spacing: 0.5px; margin-top: 2px; }
+        .ctrl-btn.active, .ctrl-btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 152, 0, 0.85);
+            border-color: #fff;
+        }
+        #btn-attack {
+            width: 82px;
+            background: rgba(211, 47, 47, 0.8);
+            border-color: #ff8a80;
+        }
+        #btn-attack.active, #btn-attack:active {
+            background: #ff1744;
+        }
+        #btn-jump {
+            width: 82px;
+            background: rgba(2, 136, 209, 0.78);
+            border-color: #81d4fa;
+        }
+
+        /* Pantallas de Menú */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 12, 26, 0.88);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             color: #fff;
-            z-index: 10;
+            z-index: 20;
             text-align: center;
             padding: 20px;
         }
-        h1 {
-            font-size: 3.5rem;
-            color: #ff3e3e;
-            text-shadow: 0 4px 0 #801010, 0 8px 15px rgba(255, 62, 62, 0.5);
-            margin-bottom: 5px;
-            letter-spacing: 2px;
-            font-weight: 900;
+        .overlay h1 {
+            font-size: 2.8rem;
+            color: #ff3d3d;
+            text-shadow: 0 4px 0 #7f0000;
+            margin-bottom: 6px;
         }
-        .subtitle {
-            font-size: 1.2rem;
-            color: #ffc107;
-            margin-bottom: 25px;
-            font-weight: bold;
-            text-transform: uppercase;
+        .overlay p {
+            color: #ffd54f;
+            font-weight: 700;
+            margin-bottom: 20px;
         }
-        .btn {
+        .play-btn {
             background: linear-gradient(180deg, #ff9800 0%, #e65100 100%);
-            border: 3px solid #ffcc80;
-            border-radius: 12px;
-            color: white;
-            font-size: 1.4rem;
-            font-weight: bold;
-            padding: 12px 35px;
+            border: 3px solid #ffe082;
+            border-radius: 14px;
+            color: #fff;
+            font-size: 1.3rem;
+            font-weight: 900;
+            padding: 12px 34px;
             cursor: pointer;
-            box-shadow: 0 6px 12px rgba(230, 81, 0, 0.4);
-            transition: transform 0.1s;
-            text-shadow: 0 2px 3px rgba(0,0,0,0.5);
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.45);
         }
-        .btn:active {
-            transform: scale(0.95);
-        }
-        .info-box {
-            background: rgba(255,255,255,0.08);
-            border: 1px solid rgba(255,255,255,0.15);
-            border-radius: 10px;
-            padding: 10px 20px;
-            margin-top: 15px;
-            font-size: 0.9rem;
-            color: #b0bec5;
-            max-width: 500px;
-        }
-        #gameover-screen h1 { color: #ff1744; text-shadow: 0 4px 0 #7f0019; }
-        #victory-screen h1 { color: #00e676; text-shadow: 0 4px 0 #006020; }
         .hidden { display: none !important; }
     </style>
 </head>
 <body>
 
-<div id="game-container">
-    <canvas id="gameCanvas"></canvas>
+<canvas id="game-canvas"></canvas>
 
-    <!-- MENÚ DE INICIO -->
-    <div id="start-screen">
-        <h1>ZOMBIE BROS</h1>
-        <div class="subtitle">Edición 3D Chibi — ¡Comienzas con Machete!</div>
-        <button class="btn" id="start-btn">JUGAR AHORA</button>
-        <div class="info-box">
-            🗡️ Nivel 1: Machete • 🔫 Nivel 2: Rifle • 🔥 Nivel 3: Lanzallamas • 🚀 Boss: Lanzacohetes<br>
-            Derrota a los Walkers, Runners y al gigante BOSS Tank Brute.
-        </div>
+<div id="hud">
+    <div class="hud-group">
+        <div id="hud-lives">❤️❤️❤️</div>
+        <div id="hud-weapon">🗡️ MACHETE (NV 1)</div>
     </div>
-
-    <!-- PANTALLA DERROTA -->
-    <div id="gameover-screen" class="hidden">
-        <h1>¡HAS CAÍDO!</h1>
-        <p class="subtitle" id="fail-reason">Los zombis te alcanzaron</p>
-        <p id="final-score" style="margin-bottom: 20px; font-size: 1.2rem;">Puntos: 0</p>
-        <button class="btn" id="retry-btn">REINTENTAR</button>
-    </div>
-
-    <!-- PANTALLA VICTORIA -->
-    <div id="victory-screen" class="hidden">
-        <h1>¡VICTORIA TOTAL!</h1>
-        <p class="subtitle">¡Derrotaste al BOSS Tank Brute y salvaste la ciudad!</p>
-        <p id="victory-score" style="margin-bottom: 20px; font-size: 1.2rem;">Puntos: 0</p>
-        <button class="btn" id="win-btn">JUGAR DE NUEVO</button>
+    <div class="hud-group">
+        <div id="hud-coins">🪙 0</div>
+        <div id="hud-score">PTS: 0</div>
     </div>
 </div>
 
+<div id="controls">
+    <div class="ctrl-cluster">
+        <button class="ctrl-btn" id="btn-left">◀<span>IZQ</span></button>
+        <button class="ctrl-btn" id="btn-right">▶<span>DER</span></button>
+    </div>
+    <div class="ctrl-cluster">
+        <button class="ctrl-btn" id="btn-attack">⚔️<span>ATACAR</span></button>
+        <button class="ctrl-btn" id="btn-jump">⬆️<span>SALTAR</span></button>
+    </div>
+</div>
+
+<div id="start-screen" class="overlay">
+    <h1>ZOMBIE BROS 3D</h1>
+    <p>3D Chibi Edition — Machete ➔ Rifle ➔ Lanzallamas ➔ Cohetes</p>
+    <button class="play-btn" id="start-btn">¡JUGAR EN 3D!</button>
+</div>
+
+<div id="gameover-screen" class="overlay hidden">
+    <h1>¡HAS CAÍDO!</h1>
+    <p id="final-score">Puntos: 0</p>
+    <button class="play-btn" id="retry-btn">REINTENTAR</button>
+</div>
+
+<div id="victory-screen" class="overlay hidden">
+    <h1 style="color:#00e676; text-shadow:0 4px 0 #00501c;">¡BOSS DERROTADO!</h1>
+    <p id="victory-score">Puntos: 0</p>
+    <button class="play-btn" id="win-btn">JUGAR DE NUEVO</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-// --- MOTOR DE SONIDO (WEB AUDIO API) ---
-class SoundManager {
-    constructor() {
-        this.ctx = null;
-    }
+// ================= SONIDOS WEB AUDIO =================
+class SoundFX {
+    constructor() { this.ctx = null; }
     init() {
-        if (!this.ctx) {
-            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (this.ctx.state === 'suspended') {
-            this.ctx.resume();
-        }
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
     }
-    playSlash() {
+    tone(freq1, freq2, dur, type = 'sine', vol = 0.25) {
         this.init();
-        const ctx = this.ctx;
-        // Ruido del aire
-        const bufferSize = ctx.sampleRate * 0.15;
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-            data[i] = Math.random() * 2 - 1;
-        }
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
+        const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq1, c.currentTime);
+        o.frequency.exponentialRampToValueAtTime(freq2, c.currentTime + dur);
+        g.gain.setValueAtTime(vol, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, c.currentTime + dur);
+        o.connect(g); g.connect(c.destination);
+        o.start(); o.stop(c.currentTime + dur);
+    }
+    slash() { this.tone(520, 110, 0.14, 'triangle', 0.35); }
+    shoot(w) {
+        if (w === 'rifle') this.tone(680, 90, 0.11, 'sawtooth', 0.28);
+        else if (w === 'flame') this.tone(240, 80, 0.18, 'sawtooth', 0.32);
+        else this.tone(150, 35, 0.38, 'square', 0.45);
+    }
+    jump() { this.tone(180, 520, 0.18, 'sine', 0.25); }
+    coin() { this.tone(980, 1480, 0.16, 'sine', 0.22); }
+    hit() { this.tone(140, 45, 0.15, 'sawtooth', 0.35); }
+    boss() { this.tone(85, 42, 0.55, 'sawtooth', 0.45); }
+}
+const sfx = new SoundFX();
 
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1200, ctx.currentTime);
-        filter.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.15);
+// ================= ESCENA 3D THREE.JS =================
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.4, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d1226);
+scene.fog = new THREE.Fog(0x0d1226, 22, 58);
 
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        noise.start();
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 4.5, 14);
 
-        // Tono metálico rápido
-        const osc = ctx.createOscillator();
-        const oscGain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(440, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + 0.1);
-        oscGain.gain.setValueAtTime(0.3, ctx.currentTime);
-        oscGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
-        osc.connect(oscGain);
-        oscGain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.13);
-    }
-    playShoot(type) {
-        this.init();
-        const ctx = this.ctx;
-        if (type === 'rifle') {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(600, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.12);
-            gain.gain.setValueAtTime(0.3, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.13);
-        } else if (type === 'flame') {
-            // Siseo de fuego
-            const bufferSize = ctx.sampleRate * 0.25;
-            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-            const data = buffer.getChannelData(0);
-            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-            const noise = ctx.createBufferSource();
-            noise.buffer = buffer;
-            const filter = ctx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(300, ctx.currentTime);
-            const gain = ctx.createGain();
-            gain.gain.setValueAtTime(0.5, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
-            noise.connect(filter);
-            filter.connect(gain);
-            gain.connect(ctx.destination);
-            noise.start();
-        } else if (type === 'rocket') {
-            // Explosión
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(120, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.4);
-            gain.gain.setValueAtTime(0.6, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.45);
-        }
-    }
-    playJump() {
-        this.init();
-        const ctx = this.ctx;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(150, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(500, ctx.currentTime + 0.18);
-        gain.gain.setValueAtTime(0.25, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.18);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.2);
-    }
-    playCoin() {
-        this.init();
-        const ctx = this.ctx;
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc1.type = 'sine';
-        osc2.type = 'sine';
-        osc1.frequency.setValueAtTime(987.77, ctx.currentTime); // B5
-        osc1.frequency.setValueAtTime(1318.51, ctx.currentTime + 0.08); // E6
-        osc2.frequency.setValueAtTime(1975.53, ctx.currentTime + 0.08); // B6
-        gain.gain.setValueAtTime(0.18, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
-        osc1.connect(gain);
-        osc2.connect(gain);
-        gain.connect(ctx.destination);
-        osc1.start(); osc2.start();
-        osc1.stop(ctx.currentTime + 0.35); osc2.stop(ctx.currentTime + 0.35);
-    }
-    playHurt() {
-        this.init();
-        const ctx = this.ctx;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(180, ctx.currentTime);
-        osc.frequency.linearRampToValueAtTime(90, ctx.currentTime + 0.15);
-        gain.gain.setValueAtTime(0.35, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.16);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.17);
-    }
-    playZombieHit() {
-        this.init();
-        const ctx = this.ctx;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(110, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(40, ctx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.4, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.13);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.14);
-    }
-    playBossRoar() {
-        this.init();
-        const ctx = this.ctx;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(70, ctx.currentTime);
-        osc.frequency.linearRampToValueAtTime(45, ctx.currentTime + 0.6);
-        gain.gain.setValueAtTime(0.5, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.65);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.7);
-    }
-    playLevelUp() {
-        this.init();
-        const ctx = this.ctx;
-        const notes = [261.63, 329.63, 392.00, 523.25];
-        notes.forEach((freq, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.08);
-            gain.gain.setValueAtTime(0.2, ctx.currentTime + i * 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.08 + 0.2);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(ctx.currentTime + i * 0.08);
-            osc.stop(ctx.currentTime + i * 0.08 + 0.22);
-        });
-    }
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Luces 3D (Ambiente + Luna direccional con sombras)
+const hemiLight = new THREE.HemisphereLight(0x8fa8ff, 0x221b15, 0.85);
+scene.add(hemiLight);
+
+const moonLight = new THREE.DirectionalLight(0xfff6d6, 1.35);
+moonLight.position.set(12, 22, 14);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.width = 1024;
+moonLight.shadow.mapSize.height = 1024;
+scene.add(moonLight);
+
+// Materiales 3D reutilizables
+function mat(color, rough = 0.45, metal = 0.1, emissive = 0x000000) {
+    return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, emissive });
 }
 
-const sound = new SoundManager();
+// ================= CONSTRUCTORES 3D CHIBI =================
+function buildHeroMesh() {
+    const group = new THREE.Group();
 
-// --- CONFIGURACIÓN DEL CANVAS Y JUEGO ---
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+    // Piernas y botas
+    const bootMat = mat(0x4e342e, 0.6);
+    const pantMat = mat(0x3b5323, 0.7);
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.55, 12), pantMat);
+    legL.position.set(-0.22, 0.35, 0);
+    const legR = legL.clone();
+    legR.position.x = 0.22;
+    const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.42), bootMat);
+    bootL.position.set(-0.22, 0.11, 0.05);
+    const bootR = bootL.clone();
+    bootR.position.x = 0.22;
+    group.add(legL, legR, bootL, bootR);
 
-const GAME_WIDTH = 1280;
-const GAME_HEIGHT = 720;
-canvas.width = GAME_WIDTH;
-canvas.height = GAME_HEIGHT;
+    // Torso con chaleco táctico y mochila
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.78, 16), mat(0x4c5c36, 0.6));
+    body.position.y = 0.95;
+    body.castShadow = true;
+    group.add(body);
 
-let scaleX = 1, scaleY = 1;
-function resize() {
-    const rect = canvas.getBoundingClientRect();
-    scaleX = GAME_WIDTH / rect.width;
-    scaleY = GAME_HEIGHT / rect.height;
-}
-window.addEventListener('resize', resize);
-setTimeout(resize, 200);
+    const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.35), mat(0x5d5338, 0.7));
+    backpack.position.set(0, 0.98, -0.45);
+    backpack.castShadow = true;
+    group.add(backpack);
 
-// --- ESTADO DEL JUEGO ---
-let gameActive = false;
-let score = 0;
-let level = 1;
-let coins = 0;
-let activeWeapon = 'machete'; // 'machete', 'rifle', 'flame', 'rocket'
-let weaponLevel = 1;
+    // Cabeza Chibi 3D esférica
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 24), mat(0xf5c6a5, 0.38));
+    head.position.y = 1.85;
+    head.castShadow = true;
+    group.add(head);
 
-// Partículas
-let particles = [];
-function createSplat(x, y, color = '#4caf50', count = 12) {
-    for (let i = 0; i < count; i++) {
-        particles.push({
-            x: x, y: y,
-            vx: (Math.random() - 0.5) * 8,
-            vy: (Math.random() - 1) * 6 - 2,
-            radius: Math.random() * 4 + 2,
-            color: color,
-            life: 30, maxLife: 30
-        });
-    }
-}
+    // Cabello castaño 3D
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.65, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), mat(0x4a2f1b, 0.6));
+    hair.position.set(0, 1.9, -0.04);
+    group.add(hair);
 
-// --- CLASE HEROE (3D CHIBI) ---
-class Hero {
-    constructor() {
-        this.x = 150;
-        this.y = 450;
-        this.w = 55;
-        this.h = 75;
-        this.vx = 0;
-        this.vy = 0;
-        this.speed = 5.5;
-        this.jumpForce = -15;
-        this.grounded = false;
-        this.facing = 1; // 1 = derecha, -1 = izquierda
-        this.lives = 3;
-        this.maxLives = 3;
-        this.isAttacking = false;
-        this.attackCooldown = 0;
-        this.attackAnimTimer = 0;
-        this.invulnerable = 0;
-        this.walkFrame = 0;
-        this.bullets = 15;
-    }
+    // Cinta roja (Bandana 3D)
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.18, 24), mat(0xd32f2f, 0.4));
+    band.position.y = 1.98;
+    group.add(band);
 
-    update() {
-        // Gravedad
-        this.vy += 0.7;
-        this.x += this.vx;
-        this.y += this.vy;
+    const tail1 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.48, 8), mat(0xd32f2f));
+    tail1.position.set(0, 1.95, -0.75);
+    tail1.rotation.x = -1.1;
+    group.add(tail1);
 
-        // Fricción/Desaceleración
-        if (!controls.left && !controls.right) {
-            this.vx *= 0.8;
-        }
+    // Ojos Chibi 3D
+    const eyeMat = mat(0x1a110b, 0.1);
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), eyeMat);
+    eyeL.position.set(-0.22, 1.82, 0.56);
+    const eyeR = eyeL.clone();
+    eyeR.position.x = 0.22;
+    group.add(eyeL, eyeR);
 
-        if (this.invulnerable > 0) this.invulnerable--;
-        if (this.attackCooldown > 0) this.attackCooldown--;
-        if (this.isAttacking) {
-            this.attackAnimTimer--;
-            if (this.attackAnimTimer <= 0) this.isAttacking = false;
-        }
+    // Grupo de Armas 3D intercambiables
+    const weaponPivot = new THREE.Group();
+    weaponPivot.position.set(0.45, 0.95, 0.25);
 
-        if (Math.abs(this.vx) > 0.5 && this.grounded) {
-            this.walkFrame += 0.2;
-        } else {
-            this.walkFrame = 0;
-        }
-    }
+    // 1. Machete 3D
+    const machete = new THREE.Group();
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.32, 10), mat(0x3e2723));
+    handle.rotation.x = Math.PI / 2;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.95), mat(0xcfd8dc, 0.2, 0.85));
+    blade.position.set(0, 0.04, 0.58);
+    machete.add(handle, blade);
+    weaponPivot.add(machete);
 
-    jump() {
-        if (this.grounded) {
-            this.vy = this.jumpForce;
-            this.grounded = false;
-            sound.playJump();
-            createSplat(this.x + this.w / 2, this.y + this.h, '#9e9e9e', 5);
-        }
-    }
+    // 2. Rifle 3D
+    const rifle = new THREE.Group();
+    const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.95), mat(0x455a64, 0.3, 0.6));
+    const rGlow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.45), mat(0xff7043, 0.2, 0.2, 0xff5722));
+    rGlow.position.set(0, 0.04, 0.2);
+    rifle.add(rBody, rGlow);
+    rifle.visible = false;
+    weaponPivot.add(rifle);
 
-    attack() {
-        if (this.attackCooldown > 0) return;
+    // 3. Lanzallamas 3D
+    const flame = new THREE.Group();
+    const fBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.9, 12), mat(0x37474f, 0.3, 0.7));
+    fBody.rotation.x = Math.PI / 2;
+    const fTank = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.42, 12), mat(0xff5722, 0.3));
+    fTank.position.set(0, -0.22, 0.15);
+    flame.add(fBody, fTank);
+    flame.visible = false;
+    weaponPivot.add(flame);
 
-        this.isAttacking = true;
-        this.attackAnimTimer = 15;
+    // 4. Lanzacohetes 3D
+    const rocket = new THREE.Group();
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.3, 14), mat(0x37474f, 0.4, 0.6));
+    tube.rotation.x = Math.PI / 2;
+    const warhead = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 14), mat(0xd32f2f, 0.3));
+    warhead.rotation.x = Math.PI / 2;
+    warhead.position.z = 0.82;
+    rocket.add(tube, warhead);
+    rocket.visible = false;
+    weaponPivot.add(rocket);
 
-        if (activeWeapon === 'machete') {
-            this.attackCooldown = 18;
-            sound.playSlash();
-            // Área de golpe del machete
-            const hitBox = {
-                x: this.facing === 1 ? this.x + this.w : this.x - 65,
-                y: this.y + 10,
-                w: 65,
-                h: this.h - 10
-            };
-            enemies.forEach(z => {
-                if (checkCollision(hitBox, z) && !z.dead) {
-                    z.takeDamage(35);
-                    createSplat(z.x + z.w/2, z.y + z.h/2, '#2e7d32', 8);
-                }
-            });
-        } else {
-            // Armas a distancia
-            this.attackCooldown = activeWeapon === 'flame' ? 6 : (activeWeapon === 'rocket' ? 40 : 12);
-            let bType = activeWeapon;
-            sound.playShoot(bType);
-
-            let bulletX = this.facing === 1 ? this.x + this.w : this.x;
-            let bulletY = this.y + 32;
-            projectiles.push(new Projectile(bulletX, bulletY, this.facing, bType));
-        }
-    }
-
-    takeDamage() {
-        if (this.invulnerable > 0) return;
-        this.lives--;
-        this.invulnerable = 60;
-        sound.playHurt();
-        createSplat(this.x + this.w / 2, this.y + this.h / 2, '#ff1744', 15);
-        if (this.lives <= 0) {
-            endGame(false, "Los zombis te alcanzaron");
-        }
-    }
-
-    draw() {
-        if (this.invulnerable > 0 && Math.floor(this.invulnerable / 5) % 2 === 0) return;
-
-        ctx.save();
-        ctx.translate(this.x + this.w / 2, this.y + this.h / 2);
-        ctx.scale(this.facing, 1);
-
-        // Balanceo al caminar / saltar
-        let bob = Math.sin(this.walkFrame) * 3;
-        let angle = 0;
-        if (!this.grounded) {
-            angle = this.vy * 0.02;
-            bob = -2;
-        }
-        ctx.rotate(angle);
-
-        // Sombra de contacto
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.beginPath();
-        ctx.ellipse(0, this.h / 2 - 2, 22, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Mochila táctica
-        ctx.fillStyle = '#4e5436';
-        ctx.fillRect(-22, -15 + bob, 12, 28);
-        ctx.fillStyle = '#6b724c';
-        ctx.fillRect(-20, -10 + bob, 8, 20);
-
-        // Piernas y botas
-        ctx.fillStyle = '#443422'; // Botas marrón
-        ctx.fillRect(-14, 22 + Math.sin(this.walkFrame) * 2, 8, 14);
-        ctx.fillRect(4, 22 - Math.sin(this.walkFrame) * 2, 8, 14);
-
-        // Pantalón cargo verde militar
-        ctx.fillStyle = '#3a532d';
-        ctx.fillRect(-15, 10 + bob, 10, 15);
-        ctx.fillRect(3, 10 + bob, 10, 15);
-        ctx.fillStyle = '#556b2f'; // Rodilleras
-        ctx.fillRect(-13, 15 + bob, 6, 6);
-        ctx.fillRect(5, 15 + bob, 6, 6);
-
-        // Cuerpo / Chaleco militar
-        ctx.fillStyle = '#7a6f55'; // Camisa tan
-        ctx.fillRect(-12, -12 + bob, 24, 24);
-        ctx.fillStyle = '#4c5c36'; // Chaleco verde
-        ctx.fillRect(-13, -12 + bob, 26, 22);
-        ctx.fillStyle = '#687a4d'; // Detalles chaleco
-        ctx.fillRect(-11, -12 + bob, 8, 20);
-        ctx.fillRect(3, -12 + bob, 8, 20);
-
-        // Cabeza Chibi
-        ctx.fillStyle = '#f5c6a5'; // Piel
-        ctx.beginPath();
-        ctx.arc(0, -22 + bob, 22, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Pelo castaño
-        ctx.fillStyle = '#4a2f1b';
-        ctx.beginPath();
-        ctx.arc(0, -28 + bob, 23, Math.PI, 0);
-        ctx.fill();
-        // Mechones puntiagudos
-        ctx.beginPath();
-        ctx.moveTo(-22, -25 + bob);
-        ctx.lineTo(-12, -40 + bob);
-        ctx.lineTo(-5, -30 + bob);
-        ctx.lineTo(5, -42 + bob);
-        ctx.lineTo(12, -30 + bob);
-        ctx.lineTo(22, -26 + bob);
-        ctx.fill();
-
-        // Cinta roja característica
-        ctx.fillStyle = '#d32f2f';
-        ctx.fillRect(-22, -28 + bob, 44, 7);
-        // Nudo de la cinta atrás
-        ctx.beginPath();
-        ctx.moveTo(-22, -26 + bob);
-        ctx.lineTo(-34, -20 + bob);
-        ctx.lineTo(-30, -32 + bob);
-        ctx.fill();
-
-        // Ojos negros grandes estilo Chibi
-        ctx.fillStyle = '#1a110b';
-        ctx.beginPath();
-        ctx.arc(6, -20 + bob, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-        // Brillo del ojo
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(7.5, -21.5 + bob, 1.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Ceja decidida
-        ctx.strokeStyle = '#2d1c10';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(1, -25 + bob);
-        ctx.lineTo(11, -24 + bob);
-        ctx.stroke();
-
-        // Boca sonrisa decidida
-        ctx.strokeStyle = '#2d1c10';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(6, -14 + bob, 3, 0, Math.PI);
-        ctx.stroke();
-
-        // --- ARMAS ---
-        if (activeWeapon === 'machete') {
-            ctx.save();
-            ctx.translate(10, -2 + bob);
-            if (this.isAttacking) {
-                ctx.rotate(-0.8 + Math.sin(this.attackAnimTimer * 0.2) * 1.8);
-            } else {
-                ctx.rotate(0.3);
-            }
-            // Mango
-            ctx.fillStyle = '#3e2723';
-            ctx.fillRect(0, -4, 14, 6);
-            // Hoja del machete
-            ctx.fillStyle = '#b0bec5';
-            ctx.beginPath();
-            ctx.moveTo(12, -5);
-            ctx.lineTo(44, -12);
-            ctx.lineTo(42, 4);
-            ctx.lineTo(12, 1);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = '#eceff1'; // Filo brillante
-            ctx.beginPath();
-            ctx.moveTo(12, -5);
-            ctx.lineTo(44, -12);
-            ctx.lineTo(40, -4);
-            ctx.closePath();
-            ctx.fill();
-
-            // Estela de golpe
-            if (this.isAttacking) {
-                ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                ctx.arc(0, 0, 48, -1, 1);
-                ctx.stroke();
-            }
-            ctx.restore();
-        } else if (activeWeapon === 'rifle') {
-            ctx.save();
-            ctx.translate(10, bob);
-            // Rifle gris/naranja de Style 3
-            ctx.fillStyle = '#455a64';
-            ctx.fillRect(0, -6, 32, 10); // Cuerpo
-            ctx.fillStyle = '#ff7043'; // Detalles naranja
-            ctx.fillRect(20, -6, 12, 5);
-            ctx.fillStyle = '#263238'; // Cañón y cargador
-            ctx.fillRect(32, -3, 10, 4);
-            ctx.fillRect(10, 2, 6, 8);
-            ctx.restore();
-        } else if (activeWeapon === 'flame') {
-            ctx.save();
-            ctx.translate(8, bob);
-            ctx.fillStyle = '#263238';
-            ctx.fillRect(0, -4, 30, 8); // Cuerpo
-            ctx.fillStyle = '#ff5722'; // Tanque
-            ctx.fillRect(-4, 2, 8, 12);
-            ctx.fillStyle = '#ff9800'; // Boquilla
-            ctx.fillRect(28, -5, 8, 10);
-            if (this.isAttacking) {
-                // Fuego visual
-                ctx.fillStyle = '#ff3d00';
-                ctx.beginPath();
-                ctx.moveTo(34, -4);
-                ctx.lineTo(55, -12 + Math.random()*8);
-                ctx.lineTo(58, Math.random()*10);
-                ctx.lineTo(50, 10);
-                ctx.closePath();
-                ctx.fill();
-            }
-            ctx.restore();
-        } else if (activeWeapon === 'rocket') {
-            ctx.save();
-            ctx.translate(6, -8 + bob);
-            ctx.fillStyle = '#37474f';
-            ctx.fillRect(-6, -6, 38, 12); // Tubo bazuca
-            ctx.fillStyle = '#ffb300'; // Rayas amarillas
-            ctx.fillRect(8, -6, 6, 12);
-            ctx.fillStyle = '#d32f2f'; // Cohete asomando
-            ctx.beginPath();
-            ctx.moveTo(32, -5);
-            ctx.lineTo(42, 0);
-            ctx.lineTo(32, 5);
-            ctx.fill();
-            ctx.restore();
-        }
-
-        ctx.restore();
-    }
+    group.add(weaponPivot);
+    group.userData = { legL, legR, weaponPivot, machete, rifle, flame, rocket };
+    return group;
 }
 
-// --- CLASE PROYECTIL ---
-class Projectile {
-    constructor(x, y, dir, type) {
-        this.x = x;
-        this.y = y;
-        this.vx = dir * (type === 'rocket' ? 12 : 16);
-        this.vy = 0;
-        this.w = type === 'rocket' ? 24 : (type === 'flame' ? 20 : 12);
-        this.h = type === 'rocket' ? 12 : (type === 'flame' ? 20 : 6);
-        this.type = type;
-        this.life = type === 'flame' ? 20 : 120;
-        this.damage = type === 'rocket' ? 100 : (type === 'flame' ? 8 : 25);
+function buildZombieMesh(type) {
+    const group = new THREE.Group();
+    const isBoss = type === 'boss';
+    const isRunner = type === 'runner';
+    const s = isBoss ? 1.85 : 1.0;
+
+    const skinCol = isBoss ? 0x689f38 : (isRunner ? 0x7cb342 : 0x558b2f);
+    const shirtCol = isBoss ? 0xff6d00 : (isRunner ? 0xc62828 : 0x3949ab);
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * s, 0.48 * s, 0.8 * s, 14), mat(shirtCol, 0.65));
+    body.position.y = 0.85 * s;
+    body.castShadow = true;
+    group.add(body);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.58 * s, 20, 20), mat(skinCol, 0.45));
+    head.position.y = 1.72 * s;
+    head.castShadow = true;
+    group.add(head);
+
+    // Brazos zombi hacia adelante
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * s, 0.12 * s, 0.75 * s, 10), mat(skinCol));
+    armL.rotation.x = Math.PI / 2.2;
+    armL.position.set(-0.48 * s, 1.05 * s, 0.35 * s);
+    const armR = armL.clone();
+    armR.position.x = 0.48 * s;
+    group.add(armL, armR);
+
+    if (isBoss) {
+        // Casco amarillo y mazo gigante del Boss
+        const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.62 * s, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), mat(0xfbc02d, 0.3));
+        helmet.position.y = 1.82 * s;
+        group.add(helmet);
+
+        const club = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.5, 0.32), mat(0x6d4c41, 0.8));
+        club.position.set(0.95, 1.3, 0.65);
+        club.rotation.x = 0.5;
+        group.add(club);
+    } else {
+        // Venda en la cabeza
+        const bandage = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.16, 18), mat(0xeeeeee));
+        bandage.position.y = 1.85;
+        group.add(bandage);
     }
 
-    update() {
-        this.x += this.vx;
-        this.life--;
-    }
+    // Ojos
+    const eyeCol = isBoss ? 0xffea00 : 0xffffff;
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.11 * s, 10, 10), mat(eyeCol, 0.2, 0, eyeCol));
+    eyeL.position.set(-0.2 * s, 1.72 * s, 0.5 * s);
+    const eyeR = eyeL.clone();
+    eyeR.position.x = 0.2 * s;
+    group.add(eyeL, eyeR);
 
-    draw() {
-        ctx.save();
-        if (this.type === 'rifle') {
-            ctx.fillStyle = '#ffeb3b';
-            ctx.shadowBlur = 8;
-            ctx.shadowColor = '#ffeb3b';
-            ctx.fillRect(this.x, this.y, this.w, this.h);
-        } else if (this.type === 'flame') {
-            ctx.fillStyle = `rgba(255, ${Math.floor(Math.random() * 150 + 50)}, 0, ${this.life / 20})`;
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, this.w / 2, 0, Math.PI * 2);
-            ctx.fill();
-        } else if (this.type === 'rocket') {
-            ctx.fillStyle = '#d32f2f';
-            ctx.fillRect(this.x, this.y - 2, this.w, this.h);
-            ctx.fillStyle = '#ffb300';
-            ctx.fillRect(this.x - 4, this.y - 4, 6, 16);
-            ctx.fillStyle = '#ff5722'; // Cola de fuego
-            ctx.beginPath();
-            ctx.moveTo(this.x, this.y);
-            ctx.lineTo(this.x - 12, this.y - 4);
-            ctx.lineTo(this.x - 12, this.y + 4);
-            ctx.fill();
-        }
-        ctx.restore();
-    }
+    return group;
 }
 
-// --- CLASE ZOMBI (3D CHIBI - WALKERS, RUNNERS & BOSS) ---
-class Zombie {
-    constructor(x, y, type) {
-        this.x = x;
-        this.y = y;
-        this.type = type; // 'walker', 'runner', 'boss'
-        this.dead = false;
-
-        if (type === 'walker') {
-            this.w = 50;
-            this.h = 72;
-            this.speed = 1.6 + Math.random() * 0.4;
-            this.hp = 50;
-            this.maxHp = 50;
-            this.scoreVal = 100;
-            this.color = '#78909c'; // Ropa rota
-        } else if (type === 'runner') {
-            this.w = 48;
-            this.h = 70;
-            this.speed = 3.8 + Math.random() * 0.5;
-            this.hp = 40;
-            this.maxHp = 40;
-            this.scoreVal = 150;
-            this.color = '#d32f2f'; // Chándal rojo
-        } else if (type === 'boss') {
-            this.w = 110;
-            this.h = 145;
-            this.speed = 1.3;
-            this.hp = 550;
-            this.maxHp = 550;
-            this.scoreVal = 1000;
-            this.color = '#e65100'; // Chaleco naranja
-            sound.playBossRoar();
-        }
-
-        this.vx = -this.speed;
-        this.vy = 0;
-        this.walkFrame = Math.random() * 10;
-    }
-
-    takeDamage(amount) {
-        if (this.dead) return;
-        this.hp -= amount;
-        sound.playZombieHit();
-        createSplat(this.x + this.w / 2, this.y + this.h / 2, '#4caf50', 8);
-
-        if (this.hp <= 0) {
-            this.dead = true;
-            score += this.scoreVal;
-            createSplat(this.x + this.w / 2, this.y + this.h / 2, '#2e7d32', 20);
-            if (this.type === 'boss') {
-                setTimeout(() => endGame(true), 1500);
-            }
-        }
-    }
-
-    update() {
-        this.vy += 0.7;
-        this.x += this.vx;
-        this.y += this.vy;
-
-        this.walkFrame += 0.15;
-
-        // Comportamiento del Boss: Rugido periódico
-        if (this.type === 'boss' && Math.random() < 0.005) {
-            sound.playBossRoar();
-        }
-    }
-
-    draw() {
-        ctx.save();
-        ctx.translate(this.x + this.w / 2, this.y + this.h / 2);
-        // Siempre mirando hacia donde avanzan (izquierda)
-        ctx.scale(this.vx > 0 ? -1 : 1, 1);
-
-        let bob = Math.sin(this.walkFrame) * (this.type === 'boss' ? 4 : 2.5);
-
-        // Barra de vida del Boss
-        if (this.type === 'boss' && this.hp > 0) {
-            ctx.fillStyle = 'rgba(0,0,0,0.6)';
-            ctx.fillRect(-45, -this.h / 2 - 25, 90, 10);
-            ctx.fillStyle = '#ff1744';
-            ctx.fillRect(-45, -this.h / 2 - 25, 90 * (this.hp / this.maxHp), 10);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(-45, -this.h / 2 - 25, 90, 10);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 10px Arial';
-            ctx.fillText("BOSS", -15, -this.h / 2 - 28);
-        }
-
-        // Sombra
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.beginPath();
-        ctx.ellipse(0, this.h / 2 - 2, this.w * 0.4, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (this.type === 'boss') {
-            // BOSS TANK BRUTE (Chibi Gigante)
-            // Piernas gigantes
-            ctx.fillStyle = '#263238';
-            ctx.fillRect(-30, 30, 22, 40);
-            ctx.fillRect(8, 30, 22, 40);
-            ctx.fillStyle = '#3e2723'; // Botas pesadas
-            ctx.fillRect(-34, 62, 28, 14);
-            ctx.fillRect(6, 62, 28, 14);
-
-            // Torso musculoso
-            ctx.fillStyle = '#556b2f';
-            ctx.fillRect(-40, -25 + bob, 80, 60);
-            ctx.fillStyle = '#ff6d00'; // Chaleco reflectante naranja
-            ctx.fillRect(-42, -25 + bob, 84, 52);
-            ctx.fillStyle = '#ffea00'; // Bandas amarillas reflectantes
-            ctx.fillRect(-35, -15 + bob, 12, 40);
-            ctx.fillRect(23, -15 + bob, 12, 40);
-            ctx.fillRect(-35, 10 + bob, 70, 8);
-
-            // Brazos descomunales
-            ctx.fillStyle = '#689f38';
-            ctx.fillRect(-45, -15 + bob, 18, 50);
-            ctx.fillRect(27, -15 + bob, 18, 50);
-
-            // Mazo de madera pesado
-            ctx.save();
-            ctx.translate(35, 20 + bob);
-            ctx.rotate(0.4);
-            ctx.fillStyle = '#5d4037';
-            ctx.fillRect(-5, -20, 10, 50); // Mango
-            ctx.fillStyle = '#795548'; // Bloque
-            ctx.fillRect(-16, 20, 32, 20);
-            ctx.restore();
-
-            // Cabeza
-            ctx.fillStyle = '#689f38';
-            ctx.beginPath();
-            ctx.arc(0, -42 + bob, 34, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Casco de construcción amarillo
-            ctx.fillStyle = '#fbc02d';
-            ctx.beginPath();
-            ctx.arc(0, -50 + bob, 35, Math.PI, 0);
-            ctx.fill();
-            ctx.fillRect(-38, -52 + bob, 76, 7); // Visera
-
-            // Cara de monstruo Boss
-            ctx.fillStyle = '#2e2e2e';
-            ctx.beginPath();
-            ctx.arc(-12, -35 + bob, 5, 0, Math.PI * 2);
-            ctx.arc(12, -35 + bob, 5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#ffea00'; // Ojos brillantes
-            ctx.beginPath();
-            ctx.arc(-11, -35 + bob, 2.5, 0, Math.PI * 2);
-            ctx.arc(13, -35 + bob, 2.5, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Mandíbula con colmillos
-            ctx.fillStyle = '#1b2a12';
-            ctx.fillRect(-18, -24 + bob, 36, 12);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(-14, -23 + bob, 4, 5);
-            ctx.fillRect(-6, -23 + bob, 4, 5);
-            ctx.fillRect(2, -23 + bob, 4, 5);
-            ctx.fillRect(10, -23 + bob, 4, 5);
-        } else if (this.type === 'runner') {
-            // RUNNER ZOMBI (Rápido con chándal rojo)
-            ctx.fillStyle = '#455a64';
-            ctx.fillRect(-10, 15, 7, 20);
-            ctx.fillRect(3, 15, 7, 20);
-
-            // Chándal rojo
-            ctx.fillStyle = '#c62828';
-            ctx.fillRect(-13, -12 + bob, 26, 30);
-            ctx.fillStyle = '#ffffff'; // Rayas deportivas
-            ctx.fillRect(-12, -12 + bob, 2, 28);
-            ctx.fillRect(10, -12 + bob, 2, 28);
-
-            // Brazos flácidos corriendo
-            ctx.fillStyle = '#558b2f';
-            ctx.fillRect(10, -5 + bob, 14, 8);
-
-            // Cabeza
-            ctx.fillStyle = '#558b2f';
-            ctx.beginPath();
-            ctx.arc(0, -22 + bob, 19, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Venda ensangrentada
-            ctx.fillStyle = '#efebe9';
-            ctx.fillRect(-19, -27 + bob, 38, 6);
-            ctx.fillStyle = '#c62828';
-            ctx.fillRect(-2, -26 + bob, 4, 4);
-
-            // Ojos enloquecidos
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(4, -20 + bob, 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#ff1744';
-            ctx.beginPath();
-            ctx.arc(4, -20 + bob, 1.5, 0, Math.PI * 2);
-            ctx.fill();
-        } else {
-            // WALKER ZOMBI (Básico, venda, camisa azul rota)
-            ctx.fillStyle = '#4e342e';
-            ctx.fillRect(-10, 15, 7, 20);
-            ctx.fillRect(3, 15, 7, 20);
-
-            // Camisa rota azulada
-            ctx.fillStyle = '#283593';
-            ctx.fillRect(-12, -12 + bob, 24, 28);
-
-            // Brazos estirados al frente
-            ctx.fillStyle = '#43a047';
-            ctx.fillRect(6, -6 + bob, 18, 6);
-
-            // Cabeza
-            ctx.fillStyle = '#43a047';
-            ctx.beginPath();
-            ctx.arc(0, -22 + bob, 18, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Venda en la frente
-            ctx.fillStyle = '#eceff1';
-            ctx.fillRect(-18, -28 + bob, 36, 6);
-
-            // Ojos grandes desorbitados
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(5, -20 + bob, 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#000000';
-            ctx.beginPath();
-            ctx.arc(5, -20 + bob, 1.5, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        ctx.restore();
-    }
-}
-
-// --- PLATAFORMAS Y ENTIDADES DEL NIVEL ---
-class Platform {
-    constructor(x, y, w, h, type = 'brick') {
-        this.x = x;
-        this.y = y;
-        this.w = w;
-        this.h = h;
-        this.type = type; // 'brick', 'taxi', 'truck', 'ground'
-    }
-
-    draw() {
-        ctx.save();
-        if (this.type === 'ground') {
-            // Suelo base con corte de tierra 3D
-            ctx.fillStyle = '#3e2723';
-            ctx.fillRect(this.x, this.y, this.w, this.h);
-            ctx.fillStyle = '#4e342e';
-            ctx.fillRect(this.x, this.y, this.w, 15);
-            ctx.fillStyle = '#4caf50'; // Césped
-            ctx.fillRect(this.x, this.y, this.w, 6);
-        } else if (this.type === 'brick') {
-            // Plataformas flotantes de ladrillo
-            ctx.fillStyle = '#5d4037';
-            ctx.fillRect(this.x, this.y, this.w, this.h);
-            ctx.fillStyle = '#d84315';
-            ctx.fillRect(this.x, this.y, this.w, 8);
-            ctx.strokeStyle = '#2d1b13';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(this.x, this.y, this.w, this.h);
-        } else if (this.type === 'taxi') {
-            // Taxi amarillo como plataforma
-            ctx.fillStyle = '#fbc02d';
-            ctx.fillRect(this.x, this.y + 12, this.w, this.h - 12);
-            ctx.fillStyle = '#f57f17';
-            ctx.fillRect(this.x + 15, this.y, this.w - 30, 14); // Techo
-            ctx.fillStyle = '#212121'; // Ruedas
-            ctx.beginPath();
-            ctx.arc(this.x + 20, this.y + this.h, 12, 0, Math.PI * 2);
-            ctx.arc(this.x + this.w - 20, this.y + this.h, 12, 0, Math.PI * 2);
-            ctx.fill();
-        } else if (this.type === 'truck') {
-            // Camioneta oxidada
-            ctx.fillStyle = '#546e7a';
-            ctx.fillRect(this.x, this.y + 10, this.w, this.h - 10);
-            ctx.fillStyle = '#37474f';
-            ctx.fillRect(this.x + 5, this.y, 40, 15);
-            ctx.fillStyle = '#1c2833';
-            ctx.beginPath();
-            ctx.arc(this.x + 18, this.y + this.h, 14, 0, Math.PI * 2);
-            ctx.arc(this.x + this.w - 18, this.y + this.h, 14, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.restore();
-    }
-}
-
-// --- MONEDAS Y MEJORAS DE ARMA ---
-class Item {
-    constructor(x, y, type) {
-        this.x = x;
-        this.y = y;
-        this.w = 32;
-        this.h = 32;
-        this.type = type; // 'coin', 'upgrade_rifle', 'upgrade_flame', 'upgrade_rocket'
-        this.bobTimer = Math.random() * 100;
-    }
-
-    draw() {
-        this.bobTimer += 0.05;
-        let bobY = Math.sin(this.bobTimer) * 6;
-
-        ctx.save();
-        ctx.translate(this.x + this.w / 2, this.y + this.h / 2 + bobY);
-
-        if (this.type === 'coin') {
-            ctx.fillStyle = '#ffca28';
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = '#ffb300';
-            ctx.beginPath();
-            ctx.arc(0, 0, 12, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#ff8f00';
-            ctx.beginPath();
-            ctx.arc(0, 0, 8, 0, Math.PI * 2);
-            ctx.fill();
-        } else {
-            // Icono de Mejora de Arma flotante
-            ctx.fillStyle = 'rgba(255, 152, 0, 0.3)';
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = '#ff9800';
-            ctx.beginPath();
-            ctx.arc(0, 0, 22, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 9px Arial';
-            ctx.textAlign = 'center';
-
-            if (this.type === 'upgrade_rifle') {
-                ctx.fillText("RIFLE", 0, -14);
-                ctx.fillStyle = '#ff9800';
-                ctx.fillRect(-12, -4, 24, 8);
-            } else if (this.type === 'upgrade_flame') {
-                ctx.fillText("FUEGO", 0, -14);
-                ctx.fillStyle = '#ff5722';
-                ctx.fillRect(-10, -5, 20, 10);
-            } else if (this.type === 'upgrade_rocket') {
-                ctx.fillText("COHETE", 0, -14);
-                ctx.fillStyle = '#e65100';
-                ctx.fillRect(-14, -4, 28, 8);
-            }
-        }
-        ctx.restore();
-    }
-}
-
-// --- INICIALIZACIÓN DE ENTIDADES ---
-let hero;
+// ================= MUNDO 3D Y ESTADO =================
+let worldObjects = [];
 let platforms = [];
 let enemies = [];
 let items = [];
-let projectiles = [];
+let bullets = [];
+let particles = [];
 
-function initLevel() {
-    hero = new Hero();
-    platforms = [
-        new Platform(0, 520, 600, 200, 'ground'),
-        new Platform(680, 520, 1200, 200, 'ground'), // Brecha en medio
+let heroMesh, heroState;
+let gameActive = false;
+let score = 0, coins = 0, activeWeapon = 'machete';
 
-        // Vehículos
-        new Platform(240, 485, 90, 35, 'taxi'),
-        new Platform(420, 475, 110, 45, 'truck'),
-
-        // Plataformas elevadas
-        new Platform(340, 320, 250, 25, 'brick'),
-        new Platform(750, 330, 260, 25, 'brick'),
-        new Platform(1120, 430, 200, 25, 'brick'),
-    ];
-
-    items = [
-        new Item(360, 270, 'coin'),
-        new Item(430, 270, 'coin'),
-        new Item(510, 270, 'coin'),
-        new Item(450, 190, 'upgrade_rifle'), // Mejora a Rifle
-
-        new Item(780, 280, 'coin'),
-        new Item(860, 280, 'coin'),
-        new Item(920, 280, 'coin'),
-        new Item(850, 190, 'upgrade_flame'), // Mejora a Lanzallamas
-
-        new Item(1140, 380, 'coin'),
-        new Item(1200, 380, 'coin'),
-        new Item(1170, 280, 'upgrade_rocket'), // Lanzacohetes
-    ];
-
-    enemies = [
-        new Zombie(500, 440, 'walker'),
-        new Zombie(850, 440, 'walker'),
-        new Zombie(1020, 440, 'runner'),
-        new Zombie(1250, 440, 'walker'),
-        new Zombie(1420, 440, 'runner'),
-        new Zombie(1650, 370, 'boss'), // BOSS Tank Brute final
-    ];
-
-    projectiles = [];
+function clearWorld() {
+    worldObjects.forEach(o => scene.remove(o));
+    worldObjects = [];
+    platforms = [];
+    enemies = [];
+    items = [];
+    bullets = [];
     particles = [];
+}
+
+function addPlatform(x, y, w, h, color, isProp = false) {
+    const geo = new THREE.BoxGeometry(w, h, 3.2);
+    const mesh = new THREE.Mesh(geo, mat(color, 0.7));
+    mesh.position.set(x + w / 2, y - h / 2, 0);
+    mesh.receiveShadow = true;
+    mesh.castShadow = true;
+    scene.add(mesh);
+    worldObjects.push(mesh);
+    platforms.push({ x, y, w, h });
+}
+
+function buildScenery() {
+    // Luna gigante 3D brillante al fondo
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(4.2, 24, 24), mat(0xfff9d6, 0.8, 0, 0xfff3b0));
+    moon.position.set(22, 11, -18);
+    scene.add(moon);
+    worldObjects.push(moon);
+
+    // Edificios 3D en el fondo con ventanas iluminadas
+    const bColors = [0x1a2238, 0x232d4b, 0x161c30];
+    for (let i = 0; i < 14; i++) {
+        const bw = 4 + (i % 3) * 1.5;
+        const bh = 8 + (i % 4) * 3;
+        const bx = -6 + i * 6.5;
+        const building = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 4), mat(bColors[i % 3], 0.8));
+        building.position.set(bx, bh / 2 - 2, -6 - (i % 2) * 3);
+        scene.add(building);
+        worldObjects.push(building);
+
+        // Ventanas amarillas
+        for (let wy = 2; wy < bh - 2; wy += 2.2) {
+            const win = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.9, 0.2), mat(0xffca28, 0.2, 0, 0xffb300));
+            win.position.set(bx - 0.8, wy, -3.9 - (i % 2) * 3);
+            scene.add(win);
+            worldObjects.push(win);
+        }
+    }
+
+    // Suelo principal 3D con acera y brecha
+    addPlatform(-6, 0, 26, 2.5, 0x37474f);
+    addPlatform(23, 0, 48, 2.5, 0x37474f);
+
+    // Taxi amarillo 3D
+    addPlatform(5, 1.1, 2.8, 1.1, 0xfbc02d);
+    const taxiRoof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.6, 2.2), mat(0xf9a825));
+    taxiRoof.position.set(6.4, 1.35, 0);
+    scene.add(taxiRoof); worldObjects.push(taxiRoof);
+
+    // Plataformas elevadas de ladrillo 3D
+    addPlatform(9.5, 3.2, 5.5, 0.6, 0xb7410e);
+    addPlatform(17.5, 4.2, 5.0, 0.6, 0xb7410e);
+    addPlatform(27.0, 3.0, 5.5, 0.6, 0xb7410e);
+    addPlatform(36.0, 3.8, 5.5, 0.6, 0xb7410e);
+}
+
+function addItem(x, y, type) {
+    let mesh;
+    if (type === 'coin') {
+        mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.14, 18), mat(0xffca28, 0.2, 0.8, 0xff8f00));
+        mesh.rotation.x = Math.PI / 2;
+    } else {
+        const col = type === 'rifle' ? 0x29b6f6 : (type === 'flame' ? 0xff5722 : 0xff1744);
+        mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), mat(col, 0.2, 0.5, col));
+    }
+    mesh.position.set(x, y, 0);
+    scene.add(mesh);
+    worldObjects.push(mesh);
+    items.push({ x, y, type, mesh });
+}
+
+function addZombie(x, y, type) {
+    const mesh = buildZombieMesh(type);
+    mesh.position.set(x, y, 0);
+    mesh.rotation.y = -Math.PI / 2;
+    scene.add(mesh);
+    worldObjects.push(mesh);
+
+    enemies.push({
+        x, y, vy: 0, type, mesh,
+        w: type === 'boss' ? 1.8 : 0.9,
+        h: type === 'boss' ? 3.2 : 2.1,
+        hp: type === 'boss' ? 420 : (type === 'runner' ? 35 : 50),
+        speed: type === 'boss' ? 0.032 : (type === 'runner' ? 0.075 : 0.036),
+        dead: false
+    });
+}
+
+function spawnParticles(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), mat(color, 0.4, 0, color));
+        m.position.set(x, y, 0);
+        scene.add(m);
+        particles.push({
+            mesh: m,
+            vx: (Math.random() - 0.5) * 0.28,
+            vy: Math.random() * 0.25 + 0.05,
+            vz: (Math.random() - 0.5) * 0.2,
+            life: 24
+        });
+    }
+}
+
+function initGame() {
+    clearWorld();
+    buildScenery();
+
+    heroMesh = buildHeroMesh();
+    heroMesh.position.set(0, 0, 0);
+    heroMesh.rotation.y = Math.PI / 2;
+    scene.add(heroMesh);
+    worldObjects.push(heroMesh);
+
+    heroState = {
+        x: 0, y: 0, vx: 0, vy: 0,
+        w: 0.9, h: 2.1,
+        grounded: true, facing: 1,
+        lives: 3, invuln: 0,
+        attackTimer: 0, walkCycle: 0
+    };
+
     score = 0;
     coins = 0;
-    activeWeapon = 'machete';
-    level = 1;
-}
+    setWeapon('machete');
 
-// --- CONTROLES TÁCTILES Y TECLADO ---
-const controls = { left: false, right: false };
+    // Monedas y mejoras de arma progresivas
+    addItem(10.8, 4.1, 'coin');
+    addItem(12.2, 4.1, 'coin');
+    addItem(13.8, 4.2, 'rifle'); // Mejora 1: Rifle
 
-window.addEventListener('keydown', e => {
-    sound.init();
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') controls.left = true;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') controls.right = true;
-    if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') hero.jump();
-    if (e.code === 'KeyF' || e.code === 'KeyE') hero.attack();
-});
+    addItem(19.0, 5.1, 'coin');
+    addItem(20.5, 5.1, 'coin');
 
-window.addEventListener('keyup', e => {
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') controls.left = false;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') controls.right = false;
-});
+    addItem(28.5, 3.9, 'coin');
+    addItem(30.5, 4.0, 'flame'); // Mejora 2: Lanz
 
-// Zonas de botones táctiles en pantalla
-const touchButtons = {
-    btnLeft: { x: 40, y: 560, w: 90, h: 90, label: '◀' },
-    btnRight: { x: 155, y: 560, w: 90, h: 90, label: '▶' },
-    btnAttack: { x: 1010, y: 560, w: 110, h: 90, label: 'ATACAR' },
-    btnJump: { x: 1140, y: 560, w: 100, h: 90, label: 'SALTAR' }
-};
-
-function handleTouch(e) {
-    sound.init();
-    const touches = e.touches;
-    controls.left = false;
-    controls.right = false;
-
-    for (let i = 0; i < touches.length; i++) {
-        const t = touches[i];
-        const canvasRect = canvas.getBoundingClientRect();
-        const tx = (t.clientX - canvasRect.left) * scaleX;
-        const ty = (t.clientY - canvasRect.top) * scaleY;
-
-        // Izquierda
-        if (tx >= touchButtons.btnLeft.x && tx <= touchButtons.btnLeft.x + touchButtons.btnLeft.w &&
-            ty >= touchButtons.btnLeft.y && ty <= touchButtons.btnLeft.y + touchButtons.btnLeft.h) {
-            controls.left = true;
-        }
-        // Derecha
-        if (tx >= touchButtons.btnRight.x && tx <= touchButtons.btnRight.x + touchButtons.btnRight.w &&
-            ty >= touchButtons.btnRight.y && ty <= touchButtons.btnRight.y + touchButtons.btnRight.h) {
-            controls.right = true;
-        }
-    }
-}
-
-function handleTouchStart(e) {
-    sound.init();
-    const canvasRect = canvas.getBoundingClientRect();
-    for (let i = 0; i < e.changedTouches.length; i++) {
-        const t = e.changedTouches[i];
-        const tx = (t.clientX - canvasRect.left) * scaleX;
-        const ty = (t.clientY - canvasRect.top) * scaleY;
-
-        // Saltar
-        if (tx >= touchButtons.btnJump.x && tx <= touchButtons.btnJump.x + touchButtons.btnJump.w &&
-            ty >= touchButtons.btnJump.y && ty <= touchButtons.btnJump.y + touchButtons.btnJump.h) {
-            hero.jump();
-        }
-        // Atacar
-        if (tx >= touchButtons.btnAttack.x && tx <= touchButtons.btnAttack.x + touchButtons.btnAttack.w &&
-            ty >= touchButtons.btnAttack.y && ty <= touchButtons.btnAttack.y + touchButtons.btnAttack.h) {
-            hero.attack();
-        }
-    }
-    handleTouch(e);
-}
-
-canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
-canvas.addEventListener('touchmove', handleTouch, { passive: false });
-canvas.addEventListener('touchend', handleTouch, { passive: false });
-
-// --- COLISIONES ---
-function checkCollision(r1, r2) {
-    return r1.x < r2.x + r2.w &&
-           r1.x + r1.w > r2.x &&
-           r1.y < r2.y + r2.h &&
-           r1.y + r1.h > r2.y;
-}
-
-// --- BUCLE PRINCIPAL ---
-function updateGame() {
-    if (!gameActive) return;
-
-    // Movimiento del héroe
-    if (controls.left) {
-        hero.vx = -hero.speed;
-        hero.facing = -1;
-    } else if (controls.right) {
-        hero.vx = hero.speed;
-        hero.facing = 1;
-    }
-
-    hero.update();
-
-    // Colisión con plataformas
-    hero.grounded = false;
-    platforms.forEach(p => {
-        if (checkCollision(hero, p)) {
-            // Caída sobre la plataforma
-            if (hero.vy > 0 && hero.y + hero.h - hero.vy <= p.y + 12) {
-                hero.y = p.y - hero.h;
-                hero.vy = 0;
-                hero.grounded = true;
-            }
-        }
-    });
-
-    // Caída al vacío (Brecha)
-    if (hero.y > GAME_HEIGHT) {
-        hero.takeDamage();
-        hero.x = 200;
-        hero.y = 300;
-        hero.vy = 0;
-    }
-
-    // Actualizar Proyectiles
-    for (let i = projectiles.length - 1; i >= 0; i--) {
-        const p = projectiles[i];
-        p.update();
-
-        // Colisión con enemigos
-        enemies.forEach(z => {
-            if (!z.dead && checkCollision(p, z)) {
-                z.takeDamage(p.damage);
-                p.life = 0;
-            }
-        });
-
-        if (p.life <= 0 || p.x < 0 || p.x > GAME_WIDTH) {
-            projectiles.splice(i, 1);
-        }
-    }
-
-    // Actualizar Enemigos
-    enemies.forEach(z => {
-        if (z.dead) return;
-        z.update();
-
-        // Colisión con plataformas para zombis
-        platforms.forEach(p => {
-            if (checkCollision(z, p)) {
-                if (z.vy > 0 && z.y + z.h - z.vy <= p.y + 12) {
-                    z.y = p.y - z.h;
-                    z.vy = 0;
-                }
-            }
-        });
-
-        // Tocar al héroe
-        if (checkCollision(hero, z)) {
-            hero.takeDamage();
-        }
-    });
-
-    // Recoger items (Monedas y Armas)
-    for (let i = items.length - 1; i >= 0; i--) {
-        const item = items[i];
-        if (checkCollision(hero, item)) {
-            if (item.type === 'coin') {
-                coins++;
-                score += 50;
-                sound.playCoin();
-            } else {
-                // Mejora de arma
-                sound.playLevelUp();
-                if (item.type === 'upgrade_rifle') {
-                    activeWeapon = 'rifle';
-                    level = 2;
-                } else if (item.type === 'upgrade_flame') {
-                    activeWeapon = 'flame';
-                    level = 3;
-                } else if (item.type === 'upgrade_rocket') {
-                    activeWeapon = 'rocket';
-                    level = 4;
-                }
-            }
-            items.splice(i, 1);
-        }
-    }
-
-    // Actualizar partículas
-    for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life--;
-        if (p.life <= 0) particles.splice(i, 1);
-    }
-}
-
-function drawGame() {
-    ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-
-    // Fondo nocturno y luna gigante (Estilo 52f17d09e174.jpg)
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
-    skyGrad.addColorStop(0, '#0a0d1d');
-    skyGrad.addColorStop(0.5, '#12162d');
-    skyGrad.addColorStop(1, '#1b1d36');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-
-    // Luna llena gigante
-    ctx.save();
-    ctx.fillStyle = '#fdfae6';
-    ctx.shadowBlur = 45;
-    ctx.shadowColor = 'rgba(253, 250, 230, 0.45)';
-    ctx.beginPath();
-    ctx.arc(840, 160, 95, 0, Math.PI * 2);
-    ctx.fill();
-    // Cráteres suaves de la luna
-    ctx.fillStyle = 'rgba(215, 204, 175, 0.25)';
-    ctx.beginPath();
-    ctx.arc(800, 130, 20, 0, Math.PI * 2);
-    ctx.arc(860, 180, 28, 0, Math.PI * 2);
-    ctx.arc(890, 140, 15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Siluetas de edificios de fondo (3D Chibi / Low-poly)
-    ctx.fillStyle = '#14182e';
-    ctx.fillRect(100, 180, 140, 340);
-    ctx.fillRect(380, 240, 160, 280);
-    ctx.fillRect(660, 190, 130, 330);
-    ctx.fillRect(980, 220, 180, 300);
-
-    // Ventanas iluminadas
-    ctx.fillStyle = '#fbc02d';
-    ctx.fillRect(130, 220, 22, 35);
-    ctx.fillRect(170, 220, 22, 35);
-    ctx.fillRect(420, 280, 20, 30);
-    ctx.fillRect(1020, 260, 22, 32);
-
-    // Cartel de la tienda "MARTS"
-    ctx.fillStyle = '#1f2438';
-    ctx.fillRect(320, 420, 150, 60);
-    ctx.fillStyle = '#ff1744';
-    ctx.font = 'bold 24px Arial';
-    ctx.fillText("MARTS", 355, 458);
-
-    // Dibujar plataformas
-    platforms.forEach(p => p.draw());
-
-    // Dibujar items
-    items.forEach(it => it.draw());
-
-    // Dibujar proyectiles
-    projectiles.forEach(p => p.draw());
-
-    // Dibujar enemigos
-    enemies.forEach(z => z.draw());
-
-    // Dibujar héroe
-    hero.draw();
-
-    // Dibujar partículas
-    particles.forEach(p => {
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = p.life / p.maxLife;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fill();
-    });
-    ctx.globalAlpha = 1.0;
-
-    // --- INTERFAZ / HUD (Top Bar) ---
-    ctx.fillStyle = 'rgba(11, 13, 25, 0.85)';
-    ctx.fillRect(0, 0, GAME_WIDTH, 65);
-
-    // Vidas
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 16px Arial';
-    ctx.fillText("VIDAS:", 35, 38);
-    for (let i = 0; i < hero.maxLives; i++) {
-        ctx.fillStyle = i < hero.lives ? '#ff1744' : '#37474f';
-        ctx.beginPath();
-        ctx.arc(105 + i * 26, 32, 9, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    // Arma activa y Nivel
-    ctx.fillStyle = '#ffc107';
-    ctx.font = 'bold 18px Arial';
-    let weaponName = activeWeapon.toUpperCase();
-    if (weaponName === 'FLAME') weaponName = 'LANZALLAMAS';
-    if (weaponName === 'ROCKET') weaponName = 'LANZACOHETES';
-    ctx.fillText(`ARMA: ${weaponName} (NV: ${level}/4)`, 280, 38);
-
-    // Monedas y Puntos
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(`MONEDAS: 🪙 ${coins}`, 670, 38);
-    ctx.fillStyle = '#00e676';
-    ctx.fillText(`PTS: ${score}`, 910, 38);
-
-    // --- BOTONES TÁCTILES EN PANTALLA (Para Android) ---
-    Object.values(touchButtons).forEach(b => {
-        ctx.save();
-        ctx.fillStyle = b.label === 'ATACAR' ? 'rgba(211, 47, 47, 0.75)' : 'rgba(38, 50, 56, 0.75)';
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3;
-        // Botón redondeado
-        ctx.beginPath();
-        ctx.roundRect(b.x, b.y, b.w, b.h, 16);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = b.label === 'ATACAR' ? 'bold 18px Arial' : 'bold 26px Arial';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2);
-        ctx.restore();
-    });
-}
-
-function gameLoop() {
-    updateGame();
-    drawGame();
-    if (gameActive) {
-        requestAnimationFrame(gameLoop);
-    }
-}
-
-function endGame(victory, reason = "") {
-    gameActive = false;
-    if (victory) {
-        document.getElementById('victory-score').textContent = `Puntos totales: ${score}`;
-        document.getElementById('victory-screen').classList.remove('hidden');
-    } else {
-        document.getElementById('fail-reason').textContent = reason;
-        document.getElementById('final-score').textContent = `Puntos: ${score}`;
-        document.getElementById('gameover-screen').classList.remove('hidden');
-    }
-}
-
-// --- MANEJO DE PANTALLAS ---
-document.getElementById('start-btn').addEventListener('click', () => {
-    sound.init();
-    document.getElementById('start-screen').classList.add('hidden');
-    gameActive = true;
-    initLevel();
-    gameLoop();
-});
-
-document.getElementById('retry-btn').addEventListener('click', () => {
-    document.getElementById('gameover-screen').classList.add('hidden');
-    gameActive = true;
-    initLevel();
-    gameLoop();
-});
-
-document.getElementById('win-btn').addEventListener('click', () => {
-    document.getElementById('victory-screen').classList.add('hidden');
-    gameActive = true;
-    initLevel();
-    gameLoop();
-});
-</script>
-
-</body>
-</html>

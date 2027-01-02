@@ -281,5 +281,192 @@
         ctx.beginPath(); ctx.ellipse(sx, baseY + 3, 24 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
 
         ctx.fillStyle = pants || '#2d3748';
-        ctx.fillRect(sx - 14 * s, baseY - 22 * s + swing * 0.
-        
+        ctx.fillRect(sx - 14 * s, baseY - 22 * s + swing * 0.4, 10 * s, 22 * s);
+        ctx.fillRect(sx + 4 * s,  baseY - 22 * s - swing * 0.4, 10 * s, 22 * s);
+
+        ctx.fillStyle = shirt;
+        ctx.fillRect(sx - 19 * s, baseY - 58 * s, 38 * s, 38 * s);
+
+        ctx.fillStyle = skin;
+        ctx.beginPath(); ctx.arc(sx, baseY - 74 * s, 22 * s, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = isBoss ? '#fbc02d' : '#d32f2f';
+        ctx.fillRect(sx - 22 * s, baseY - 84 * s, 44 * s, 7 * s);
+
+        ctx.fillStyle = isBoss ? '#ffea00' : '#111827';
+        ctx.beginPath();
+        ctx.arc(sx + dir * 6 * s, baseY - 73 * s, 3.2 * s, 0, Math.PI * 2);
+        ctx.arc(sx + dir * 15 * s, baseY - 73 * s, 3.2 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (weapon === 0) {
+          ctx.fillStyle = '#eceff1';
+          ctx.fillRect(sx + dir * 18 * s, baseY - 46 * s, dir * 32 * s, 7);
+        } else if (weapon === 1) {
+          ctx.fillStyle = '#455a64';
+          ctx.fillRect(sx + dir * 8 * s, baseY - 46 * s, dir * 34 * s, 9);
+        } else if (weapon === 2) {
+          ctx.fillStyle = '#ff5722';
+          ctx.fillRect(sx + dir * 8 * s, baseY - 46 * s, dir * 32 * s, 12);
+        } else if (weapon === 3) {
+          ctx.fillStyle = '#d32f2f';
+          ctx.fillRect(sx + dir * 4 * s, baseY - 50 * s, dir * 40 * s, 14);
+        }
+
+        if (slash > 0) {
+          ctx.strokeStyle = 'rgba(224,247,250,0.92)'; ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(sx + dir * 24, baseY - 44, 38, dir === 1 ? -0.9 : Math.PI - 0.9, dir === 1 ? 0.9 : Math.PI + 0.9);
+          ctx.stroke();
+        }
+
+        if (isBoss && hp > 0) {
+          const bw = 96;
+          ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(sx - bw / 2, baseY - 122 * s, bw, 10);
+          ctx.fillStyle = '#ff1744'; ctx.fillRect(sx - bw / 2, baseY - 122 * s, bw * Math.max(0, hp / maxHp), 10);
+        }
+      }
+
+      function loop() {
+        requestAnimationFrame(loop);
+        if (!ctx) return;
+
+        if (state.running && !state.finished) {
+          const h = state.hero;
+          if (state.input.left) { h.vx = -5.4; h.dir = -1; }
+          else if (state.input.right) { h.vx = 5.4; h.dir = 1; }
+          else h.vx *= 0.72;
+
+          h.x = Math.max(20, h.x + h.vx);
+          if (Math.abs(h.vx) > 0.6 && h.grounded) state.walk += 0.25;
+          h.vy -= 0.75;
+          const prevY = h.y;
+          h.y += h.vy;
+          h.grounded = false;
+
+          for (const p of state.plats) {
+            if (h.x + 16 > p.x && h.x - 16 < p.x + p.w && h.vy <= 0 && prevY >= p.y - 8 && h.y <= p.y) {
+              h.y = p.y; h.vy = 0; h.grounded = true;
+            }
+          }
+          if (h.y < -260) {
+            state.hp--; syncHud();
+            if (state.hp <= 0) { finish(false); return; }
+            h.x = Math.max(120, h.x - 160); h.y = 220; h.vy = 0;
+          }
+
+          if (state.cd > 0) state.cd--;
+          if (state.inv > 0) state.inv--;
+          if (state.slash > 0) state.slash--;
+
+          for (let i = state.shots.length - 1; i >= 0; i--) {
+            const s = state.shots[i]; s.x += s.vx; s.life--;
+            for (const e of state.enemies) {
+              if (!e.dead && Math.abs(s.x - e.x) < e.r + 12 && Math.abs(s.y - (e.y + 42)) < e.r + 24) {
+                hitEnemy(e, s.dmg); s.life = 0; break;
+              }
+            }
+            if (state.finished) return;
+            if (s.life <= 0) state.shots.splice(i, 1);
+          }
+
+          for (const e of state.enemies) {
+            if (e.dead) continue;
+            if (Math.abs(e.x - h.x) < 780) e.x += (h.x < e.x ? -1 : 1) * e.spd;
+            if (state.inv === 0 && Math.abs(e.x - h.x) < e.r + 12 && Math.abs(e.y - h.y) < 42) {
+              state.hp--; state.inv = 55; sfx(140, 45, 0.15, 'sawtooth', 0.15); syncHud();
+              if (state.hp <= 0) { finish(false); return; }
+            }
+          }
+
+          for (let i = state.pickups.length - 1; i >= 0; i--) {
+            const pk = state.pickups[i];
+            if (Math.hypot(pk.x - h.x, pk.y - (h.y + 42)) < 50) {
+              if (pk.wpn == null) { state.coins++; state.score += 50; }
+              else { state.wpn = pk.wpn; state.score += 200; }
+              sfx(880, 1320, 0.13, 'sine', 0.11);
+              state.pickups.splice(i, 1); syncHud();
+            }
+          }
+
+          for (let i = state.fx.length - 1; i >= 0; i--) {
+            const p = state.fx[i]; p.x += p.vx; p.y += p.vy; p.vy -= 0.35; p.life--;
+            if (p.life <= 0) state.fx.splice(i, 1);
+          }
+        }
+
+        const camX = state.hero.x - W * 0.28;
+        const groundY = H * 0.72;
+        drawCityBackdrop(camX, groundY);
+
+        for (const p of state.plats) {
+          const sx = p.x - camX, sy = groundY - p.y;
+          ctx.fillStyle = p.y === 0 ? '#5d4037' : p.col;
+          ctx.fillRect(sx, sy, p.w, p.h);
+          ctx.fillStyle = p.y === 0 ? '#78909c' : '#d84315';
+          ctx.fillRect(sx, sy, p.w, 10);
+        }
+
+        for (const pk of state.pickups) {
+          const sx = pk.x - camX, sy = groundY - pk.y;
+          ctx.fillStyle = pk.wpn == null ? '#ffca28' : WEAPONS[pk.wpn].color;
+          ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.fill();
+        }
+
+        for (const e of state.enemies) {
+          if (e.dead) continue;
+          const isBoss = e.kind === 'boss';
+          drawChibi(e.x - camX, groundY - e.y, e.x > state.hero.x ? -1 : 1, {
+            skin: isBoss ? '#689f38' : '#7cb342',
+            shirt: isBoss ? '#e65100' : (e.kind === 'runner' ? '#c62828' : '#3949ab'),
+            pants: '#263238',
+            scale: isBoss ? 1.75 : 1,
+            isBoss,
+            stepPhase: state.hero.x * 0.04,
+            hp: e.hp, maxHp: e.maxHp
+          });
+        }
+
+        for (const s of state.shots) {
+          ctx.fillStyle = s.col;
+          ctx.beginPath(); ctx.arc(s.x - camX, groundY - s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        }
+        for (const p of state.fx) {
+          ctx.fillStyle = p.col;
+          ctx.fillRect(p.x - camX, groundY - p.y, 6, 6);
+        }
+
+        if (state.inv === 0 || Math.floor(state.inv / 4) % 2 === 0) {
+          drawChibi(state.hero.x - camX, groundY - state.hero.y, state.hero.dir, {
+            skin: '#f5c6a5', shirt: '#4c5c36', pants: '#3b5323',
+            scale: 1, slash: state.slash, weapon: state.wpn, stepPhase: state.walk
+          });
+        }
+      }
+
+      function startGame() {
+        if (errEl) errEl.textContent = '';
+        resetLevel();
+        if (menu) menu.classList.add('hide');
+        state.running = true;
+      }
+
+      if (playBtn) {
+        playBtn.addEventListener('click', startGame);
+        playBtn.addEventListener('touchend', (e) => { e.preventDefault(); startGame(); }, { passive: false });
+      }
+
+      const bindHold = (id, k) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const down = (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} state.input[k] = true; el.classList.add('on'); };
+        const up = (e) => { e.preventDefault(); try { el.releasePointerCapture(e.pointerId); } catch (_) {} state.input[k] = false; el.classList.remove('on'); };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('lostpointercapture', up);
+      };
+      bindHold('left', 'left');
+      bindHold('right', 'right');
+
+      cons
